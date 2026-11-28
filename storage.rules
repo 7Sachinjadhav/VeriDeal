@@ -1,0 +1,44 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isMemberOf(orgId) {
+      return isAuthenticated() && request.auth.token.orgId == orgId;
+    }
+
+    // Organization logos (Publicly readable by authenticated users)
+    match /organizations/{orgId}/logos/{fileName} {
+      allow read: if isAuthenticated();
+      allow write: if isMemberOf(orgId) &&
+                   request.resource.size < 5 * 1024 * 1024 &&
+                   request.resource.contentType.matches('image/.*');
+    }
+
+    // Private evidence and certificate files
+    match /organizations/{orgId}/evidence/{fileName} {
+      allow read: if isAuthenticated();
+      allow write: if isMemberOf(orgId) &&
+                   request.resource.size < 20 * 1024 * 1024;
+    }
+
+    // Case study project images and assets
+    match /organizations/{orgId}/caseStudies/{fileName} {
+      allow read: if isAuthenticated();
+      allow write: if isMemberOf(orgId) &&
+                   request.resource.size < 15 * 1024 * 1024;
+    }
+
+    // Private signed contracts (Accessible only by buyer and provider participants)
+    match /contracts/{contractId}/{fileName} {
+      allow read: if isAuthenticated() && (
+        request.auth.token.orgId == resource.metadata.providerOrgId ||
+        request.auth.token.orgId == resource.metadata.buyerOrgId
+      );
+      allow write: if false; // Written only by backend functions with Admin SDK
+    }
+  }
+}

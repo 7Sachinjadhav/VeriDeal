@@ -1,0 +1,94 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions for auth & org membership
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isMemberOf(orgId) {
+      return isAuthenticated() && (
+        request.auth.token.orgId == orgId ||
+        exists(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid))
+      );
+    }
+
+    function isOrgAdmin(orgId) {
+      return isMemberOf(orgId) && (
+        request.auth.token.role in ['owner', 'admin'] ||
+        get(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid)).data.role in ['owner', 'admin']
+      );
+    }
+
+    // Organizations
+    match /organizations/{orgId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update, delete: if isOrgAdmin(orgId);
+
+      // Capabilities Subcollection
+      match /capabilities/{capabilityId} {
+        allow read: if isAuthenticated();
+        allow write: if isMemberOf(orgId);
+      }
+
+      // Certifications Subcollection
+      match /certifications/{certificationId} {
+        allow read: if isAuthenticated();
+        allow write: if isMemberOf(orgId);
+      }
+
+      // Case Studies Subcollection
+      match /caseStudies/{caseId} {
+        allow read: if resource.data.isPublic == true || isMemberOf(orgId);
+        allow write: if isMemberOf(orgId);
+      }
+
+      // Service Blocks Subcollection
+      match /serviceBlocks/{blockId} {
+        allow read: if isAuthenticated();
+        allow write: if isMemberOf(orgId);
+      }
+
+      // Members Subcollection
+      match /members/{memberId} {
+        allow read: if isMemberOf(orgId);
+        allow write: if isOrgAdmin(orgId);
+      }
+    }
+
+    // Proposals & Immutable Versions
+    match /proposals/{proposalId} {
+      allow read: if isAuthenticated() && (
+        isMemberOf(resource.data.providerOrgId) ||
+        isMemberOf(resource.data.buyerOrgId)
+      );
+      allow create: if isAuthenticated() && isMemberOf(request.resource.data.providerOrgId);
+      allow update: if isAuthenticated() && (
+        isMemberOf(resource.data.providerOrgId) ||
+        isMemberOf(resource.data.buyerOrgId)
+      );
+
+      // Immutable Proposal Versions Subcollection
+      match /versions/{versionId} {
+        allow read: if isAuthenticated() && (
+          isMemberOf(get(/databases/$(database)/documents/proposals/$(proposalId)).data.providerOrgId) ||
+          isMemberOf(get(/databases/$(database)/documents/proposals/$(proposalId)).data.buyerOrgId)
+        );
+        // Only allow appending new versions, never overwriting existing versions
+        allow create: if isAuthenticated() && isMemberOf(get(/databases/$(database)/documents/proposals/$(proposalId)).data.providerOrgId);
+        allow update, delete: if false; // Versions are strictly immutable
+      }
+    }
+
+    // Contracts & Verification Logs
+    match /contracts/{contractId} {
+      allow read: if isAuthenticated() && (
+        isMemberOf(resource.data.providerOrgId) ||
+        isMemberOf(resource.data.buyerOrgId)
+      );
+      allow write: if false; // Only Cloud Functions can write final contracts
+    }
+  }
+}

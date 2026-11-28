@@ -4,7 +4,10 @@ object NavRoute {
     // Provider Routes
     const val PROVIDER_DASHBOARD = "provider_dashboard"
     const val PROVIDER_CAPABILITIES = "provider_capabilities"
+    const val PROVIDER_CASE_STUDIES = "provider_case_studies"
+    const val PROVIDER_SERVICE_BLOCKS = "provider_service_blocks"
     const val PROVIDER_PROPOSALS = "provider_proposals"
+    const val PROVIDER_PROPOSAL_BUILDER = "provider_proposal_builder"
     const val PROVIDER_DEAL_ROOM = "provider_deal_room"
     const val PROVIDER_SETTINGS = "provider_settings"
 

@@ -6,14 +6,25 @@ enum class VerificationStatus {
     VERIFIED
 }
 
+enum class ProficiencyLevel(val displayName: String) {
+    BEGINNER("Beginner"),
+    INTERMEDIATE("Intermediate"),
+    ADVANCED("Advanced"),
+    EXPERT("Expert")
+}
+
 data class SkillItem(
     val id: String,
     val name: String,
     val category: String,
-    val proficiencyPercent: Int,
-    val yearsExperience: Int,
-    val status: VerificationStatus,
-    val evidenceDocumentCount: Int = 0
+    val description: String = "",
+    val proficiency: ProficiencyLevel = ProficiencyLevel.EXPERT,
+    val proficiencyPercent: Int = 90,
+    val yearsExperience: Int = 4,
+    val status: VerificationStatus = VerificationStatus.SELF_DECLARED,
+    val evidenceDocumentCount: Int = 0,
+    val evidenceReferences: List<String> = emptyList(),
+    val supportingCaseStudies: List<String> = emptyList()
 )
 
 data class CertificationItem(
@@ -21,8 +32,11 @@ data class CertificationItem(
     val title: String,
     val issuer: String,
     val issueYear: String,
+    val expirationDate: String = "Never",
     val credentialId: String,
-    val status: VerificationStatus
+    val credentialUrl: String = "",
+    val certificateDocUrl: String = "",
+    val status: VerificationStatus = VerificationStatus.SELF_DECLARED
 )
 
 data class CapabilityPassport(

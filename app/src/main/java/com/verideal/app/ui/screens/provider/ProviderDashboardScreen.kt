@@ -1,7 +1,6 @@
 package com.verideal.app.ui.screens.provider
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -12,17 +11,17 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.verideal.app.data.model.Proposal
-import com.verideal.app.data.model.VerificationStatus
-import com.verideal.app.data.sample.SampleData
+import com.verideal.app.data.repository.AppRepository
 import com.verideal.app.navigation.NavRoute
 import com.verideal.app.ui.components.*
 import com.verideal.app.ui.theme.*
@@ -33,9 +32,14 @@ import java.util.Locale
 fun ProviderDashboardScreen(
     onNavigate: (String) -> Unit
 ) {
+    val context = LocalContext.current
+    val repository = remember { AppRepository.getInstance(context) }
+    val org by repository.organization.collectAsState()
+    val skills by repository.skills.collectAsState()
+    val proposals by repository.proposals.collectAsState()
+    val caseStudies by repository.caseStudies.collectAsState()
+
     val currencyFormat = NumberFormat.getCurrencyInstance(Locale.US)
-    val passport = SampleData.PixelCraftPassport
-    val proposals = SampleData.ActiveProposals
     val totalProposalValue = proposals.sumOf { it.totalAmount }
 
     LazyColumn(
@@ -59,7 +63,7 @@ fun ProviderDashboardScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = "PixelCraft Studios",
+                                text = org.name,
                                 color = Color.White,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold
@@ -81,9 +85,9 @@ fun ProviderDashboardScreen(
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Provider Workspace • Enterprise IT Agency",
+                            text = "${org.industry} • ${org.location}",
                             color = TextSecondaryDark,
-                            fontSize = 12.sp
+                            fontSize = 11.sp
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(
@@ -91,7 +95,7 @@ fun ProviderDashboardScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Trust Score: 98/100",
+                                text = "Trust Score: ${org.trustScore}/100",
                                 color = StatusSuccessBorder,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold
@@ -102,7 +106,7 @@ fun ProviderDashboardScreen(
                                 fontSize = 12.sp
                             )
                             Text(
-                                text = "6 Evidenced Projects",
+                                text = "${caseStudies.size} Evidenced Projects",
                                 color = Color.White,
                                 fontSize = 12.sp
                             )
@@ -140,17 +144,17 @@ fun ProviderDashboardScreen(
                         icon = Icons.Default.MonetizationOn,
                         iconColor = PrimaryNavy,
                         iconBgColor = StatusInfoBg,
-                        trendText = "+24% this quarter",
+                        trendText = "${proposals.size} Total Deals",
                         trendColor = StatusSuccess,
                         modifier = Modifier.weight(1f)
                     )
                     VeriDealStatCard(
-                        title = "Active Deal Rooms",
-                        value = "${SampleData.DealRooms.size}",
-                        icon = Icons.Default.Forum,
+                        title = "Active Proposals",
+                        value = "${proposals.size}",
+                        icon = Icons.Default.Description,
                         iconColor = SecondaryTeal,
                         iconBgColor = StatusTealBg,
-                        trendText = "2 In Negotiation",
+                        trendText = "1 Revision v2",
                         trendColor = SecondaryTeal,
                         modifier = Modifier.weight(1f)
                     )
@@ -161,11 +165,11 @@ fun ProviderDashboardScreen(
                 ) {
                     VeriDealStatCard(
                         title = "Capabilities",
-                        value = "${passport.skills.size} Skills",
+                        value = "${skills.size} Skills",
                         icon = Icons.Default.VerifiedUser,
                         iconColor = StatusSuccess,
                         iconBgColor = StatusSuccessBg,
-                        trendText = "3 Certifications",
+                        trendText = "${caseStudies.size} Case Studies",
                         trendColor = StatusSuccess,
                         modifier = Modifier.weight(1f)
                     )
@@ -201,7 +205,7 @@ fun ProviderDashboardScreen(
                     QuickActionButton(
                         icon = Icons.Default.AddCircleOutline,
                         label = "New Proposal",
-                        onClick = { onNavigate(NavRoute.PROVIDER_PROPOSALS) }
+                        onClick = { onNavigate(NavRoute.PROVIDER_PROPOSAL_BUILDER) }
                     )
                     QuickActionButton(
                         icon = Icons.Default.Badge,
@@ -209,13 +213,18 @@ fun ProviderDashboardScreen(
                         onClick = { onNavigate(NavRoute.PROVIDER_CAPABILITIES) }
                     )
                     QuickActionButton(
+                        icon = Icons.Default.WorkOutline,
+                        label = "Case Studies",
+                        onClick = { onNavigate(NavRoute.PROVIDER_CASE_STUDIES) }
+                    )
+                    QuickActionButton(
                         icon = Icons.Default.Layers,
                         label = "Service Blocks",
-                        onClick = { onNavigate(NavRoute.PROVIDER_PROPOSALS) }
+                        onClick = { onNavigate(NavRoute.PROVIDER_SERVICE_BLOCKS) }
                     )
                     QuickActionButton(
                         icon = Icons.Default.Lock,
-                        label = "Contract Vault",
+                        label = "Vault",
                         onClick = { onNavigate(NavRoute.PROVIDER_SETTINGS) }
                     )
                 }
@@ -240,7 +249,7 @@ fun ProviderDashboardScreen(
             )
         }
 
-        // 5. Capability Passport Snapshot (Evidence vs Self-Declared distinction)
+        // 5. Capability Passport Snapshot
         item {
             VeriDealSectionHeader(
                 title = "Capability Passport Snapshot",
@@ -252,7 +261,7 @@ fun ProviderDashboardScreen(
 
         item {
             VeriDealCard {
-                passport.skills.take(4).forEachIndexed { i, skill ->
+                skills.take(4).forEachIndexed { i, skill ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -362,11 +371,11 @@ private fun QuickActionButton(
         modifier = Modifier
             .clip(RoundedCornerShape(8.dp))
             .clickable { onClick() }
-            .padding(6.dp)
+            .padding(4.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(40.dp)
+                .size(38.dp)
                 .clip(RoundedCornerShape(8.dp))
                 .background(SurfaceVariantLight),
             contentAlignment = Alignment.Center
@@ -375,14 +384,14 @@ private fun QuickActionButton(
                 imageVector = icon,
                 contentDescription = label,
                 tint = PrimaryNavy,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(18.dp)
             )
         }
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = label,
             color = TextPrimary,
-            fontSize = 10.sp,
+            fontSize = 9.5.sp,
             fontWeight = FontWeight.Medium
         )
     }

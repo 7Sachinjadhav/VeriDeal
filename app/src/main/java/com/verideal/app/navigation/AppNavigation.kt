@@ -8,21 +8,35 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.verideal.app.data.model.WorkspaceType
+import com.verideal.app.data.repository.AppRepository
 import com.verideal.app.ui.components.VeriDealBottomNavBar
 import com.verideal.app.ui.components.VeriDealTopAppBar
 import com.verideal.app.ui.screens.buyer.BuyerDashboardScreen
 import com.verideal.app.ui.screens.common.PlaceholderTabScreen
-import com.verideal.app.ui.screens.provider.ProviderDashboardScreen
+import com.verideal.app.ui.screens.provider.*
+import com.verideal.app.ui.viewmodel.CapabilityViewModel
+import com.verideal.app.ui.viewmodel.CaseStudiesViewModel
+import com.verideal.app.ui.viewmodel.ProposalBuilderViewModel
+import com.verideal.app.ui.viewmodel.ServiceBlocksViewModel
 
 @Composable
 fun AppNavigation(
     workspaceState: WorkspaceStateManager = remember { WorkspaceStateManager() }
 ) {
+    val context = LocalContext.current
+    val repository = remember { AppRepository.getInstance(context) }
+
+    val capabilityViewModel = remember { CapabilityViewModel(repository) }
+    val caseStudiesViewModel = remember { CaseStudiesViewModel(repository) }
+    val serviceBlocksViewModel = remember { ServiceBlocksViewModel(repository) }
+    val proposalBuilderViewModel = remember { ProposalBuilderViewModel(repository) }
+
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: if (workspaceState.currentWorkspace == WorkspaceType.PROVIDER) {
@@ -31,36 +45,47 @@ fun AppNavigation(
         NavRoute.BUYER_DASHBOARD
     }
 
+    // Determine if bottom bar should be visible (hidden inside Proposal Builder for focused creation flow)
+    val showBottomBar = currentRoute != NavRoute.PROVIDER_PROPOSAL_BUILDER
+
     Scaffold(
         topBar = {
-            VeriDealTopAppBar(
-                currentWorkspace = workspaceState.currentWorkspace,
-                orgName = workspaceState.currentOrg.name,
-                onToggleWorkspace = {
-                    workspaceState.toggleWorkspace()
-                    val targetRoute = if (workspaceState.currentWorkspace == WorkspaceType.PROVIDER) {
-                        NavRoute.PROVIDER_DASHBOARD
-                    } else {
-                        NavRoute.BUYER_DASHBOARD
+            if (currentRoute != NavRoute.PROVIDER_CAPABILITIES &&
+                currentRoute != NavRoute.PROVIDER_CASE_STUDIES &&
+                currentRoute != NavRoute.PROVIDER_SERVICE_BLOCKS &&
+                currentRoute != NavRoute.PROVIDER_PROPOSALS &&
+                currentRoute != NavRoute.PROVIDER_PROPOSAL_BUILDER) {
+                VeriDealTopAppBar(
+                    currentWorkspace = workspaceState.currentWorkspace,
+                    orgName = workspaceState.currentOrg.name,
+                    onToggleWorkspace = {
+                        workspaceState.toggleWorkspace()
+                        val targetRoute = if (workspaceState.currentWorkspace == WorkspaceType.PROVIDER) {
+                            NavRoute.PROVIDER_DASHBOARD
+                        } else {
+                            NavRoute.BUYER_DASHBOARD
+                        }
+                        navController.navigate(targetRoute) {
+                            popUpTo(0) { inclusive = true }
+                        }
                     }
-                    navController.navigate(targetRoute) {
-                        popUpTo(0) { inclusive = true }
-                    }
-                }
-            )
+                )
+            }
         },
         bottomBar = {
-            VeriDealBottomNavBar(
-                workspaceType = workspaceState.currentWorkspace,
-                currentRoute = currentRoute,
-                onNavigate = { route ->
-                    navController.navigate(route) {
-                        popUpTo(navController.graph.startDestinationId) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
+            if (showBottomBar) {
+                VeriDealBottomNavBar(
+                    workspaceType = workspaceState.currentWorkspace,
+                    currentRoute = currentRoute,
+                    onNavigate = { route ->
+                        navController.navigate(route) {
+                            popUpTo(navController.graph.startDestinationId) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
                     }
-                }
-            )
+                )
+            }
         }
     ) { innerPadding ->
         Box(
@@ -72,40 +97,63 @@ fun AppNavigation(
                 navController = navController,
                 startDestination = NavRoute.PROVIDER_DASHBOARD
             ) {
-                // Provider Routes
+                // =============================================================
+                // PROVIDER WORKSPACE ROUTES
+                // =============================================================
                 composable(NavRoute.PROVIDER_DASHBOARD) {
                     ProviderDashboardScreen(
                         onNavigate = { route -> navController.navigate(route) }
                     )
                 }
+
+                // Phase 2: Capability Passport & Profile
                 composable(NavRoute.PROVIDER_CAPABILITIES) {
-                    PlaceholderTabScreen(
-                        title = "Capability Passport",
-                        subtitle = "Agency skills, verified certifications, case studies & evidence",
-                        icon = Icons.Default.VerifiedUser,
-                        details = listOf(
-                            "Skills matrix categorized by domain with clear evidence attachment count",
-                            "Strict distinction between Self-Declared, Evidence-Backed, and Verified records",
-                            "Case studies repository with measurable project outcomes and client references",
-                            "Google Cloud and Android Developer verified credentials repository"
-                        ),
-                        onBackToDashboard = { navController.navigate(NavRoute.PROVIDER_DASHBOARD) }
+                    CapabilityPassportScreen(
+                        viewModel = capabilityViewModel,
+                        onBack = { navController.navigate(NavRoute.PROVIDER_DASHBOARD) },
+                        onNavigateToCaseStudies = { navController.navigate(NavRoute.PROVIDER_CASE_STUDIES) }
                     )
                 }
+
+                // Phase 3: Case Studies Portfolio
+                composable(NavRoute.PROVIDER_CASE_STUDIES) {
+                    CaseStudiesScreen(
+                        viewModel = caseStudiesViewModel,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                // Phase 3: Reusable Service Blocks Catalog
+                composable(NavRoute.PROVIDER_SERVICE_BLOCKS) {
+                    ServiceBlocksScreen(
+                        viewModel = serviceBlocksViewModel,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                // Phase 4: Proposal Management Dashboard
                 composable(NavRoute.PROVIDER_PROPOSALS) {
-                    PlaceholderTabScreen(
-                        title = "Intelligent Proposal Builder",
-                        subtitle = "Modular service blocks, live pricing calculation & version tracking",
-                        icon = Icons.Default.Description,
-                        details = listOf(
-                            "Reusable service blocks catalog (Mobile, Backend, Push, Admin Dashboard)",
-                            "Client-side subtotal, discount, and tax calculator with backend verification",
-                            "Scope of work, timeline milestone tracker, and deliverables configuration",
-                            "Automated immutable proposal version snapshotting (v1, v2, v3)"
-                        ),
-                        onBackToDashboard = { navController.navigate(NavRoute.PROVIDER_DASHBOARD) }
+                    ProposalsListScreen(
+                        viewModel = proposalBuilderViewModel,
+                        onBack = { navController.navigate(NavRoute.PROVIDER_DASHBOARD) },
+                        onCreateNewProposal = { navController.navigate(NavRoute.PROVIDER_PROPOSAL_BUILDER) },
+                        onOpenDealRoom = { navController.navigate(NavRoute.PROVIDER_DEAL_ROOM) }
                     )
                 }
+
+                // Phase 4: Guided 6-Step Proposal Builder & PDF Generation
+                composable(NavRoute.PROVIDER_PROPOSAL_BUILDER) {
+                    ProposalBuilderScreen(
+                        viewModel = proposalBuilderViewModel,
+                        onBack = { navController.popBackStack() },
+                        onProposalSubmitted = {
+                            navController.navigate(NavRoute.PROVIDER_PROPOSALS) {
+                                popUpTo(NavRoute.PROVIDER_PROPOSALS) { inclusive = true }
+                            }
+                        }
+                    )
+                }
+
                 composable(NavRoute.PROVIDER_DEAL_ROOM) {
                     PlaceholderTabScreen(
                         title = "Digital Deal Room",
@@ -120,6 +168,7 @@ fun AppNavigation(
                         onBackToDashboard = { navController.navigate(NavRoute.PROVIDER_DASHBOARD) }
                     )
                 }
+
                 composable(NavRoute.PROVIDER_SETTINGS) {
                     PlaceholderTabScreen(
                         title = "Contract Vault & Security",
@@ -135,7 +184,9 @@ fun AppNavigation(
                     )
                 }
 
-                // Buyer Routes
+                // =============================================================
+                // BUYER WORKSPACE ROUTES
+                // =============================================================
                 composable(NavRoute.BUYER_DASHBOARD) {
                     BuyerDashboardScreen(
                         onNavigate = { route -> navController.navigate(route) }
