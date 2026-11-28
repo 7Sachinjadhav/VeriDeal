@@ -1,6 +1,12 @@
 package com.verideal.app.navigation
 
 object NavRoute {
+    // Auth & Onboarding Routes
+    const val AUTH_LOGIN = "auth_login"
+    const val AUTH_VERIFY_EMAIL = "auth_verify_email"
+    const val AUTH_ORG_ONBOARDING = "auth_org_onboarding"
+    const val AUTH_ORG_CREATE = "auth_org_create"
+
     // Provider Routes
     const val PROVIDER_DASHBOARD = "provider_dashboard"
     const val PROVIDER_CAPABILITIES = "provider_capabilities"

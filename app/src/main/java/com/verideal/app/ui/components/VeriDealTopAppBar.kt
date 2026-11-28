@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -27,7 +28,8 @@ fun VeriDealTopAppBar(
     currentWorkspace: WorkspaceType,
     orgName: String,
     onToggleWorkspace: () -> Unit,
-    onNotificationsClick: () -> Unit = {}
+    onNotificationsClick: () -> Unit = {},
+    onLogout: (() -> Unit)? = null
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -82,28 +84,51 @@ fun VeriDealTopAppBar(
                     }
                 }
 
-                // Workspace Mode Toggle Button
                 Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Color(0xFF1E293B))
-                        .clickable { onToggleWorkspace() }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.SwapHoriz,
-                        contentDescription = "Switch Workspace",
-                        tint = SecondaryTealLight,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = if (currentWorkspace == WorkspaceType.PROVIDER) "Provider Mode" else "Buyer Mode",
-                        color = Color.White,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    // Workspace Mode Toggle Button
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(Color(0xFF1E293B))
+                            .clickable { onToggleWorkspace() }
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.SwapHoriz,
+                            contentDescription = "Switch Workspace",
+                            tint = SecondaryTealLight,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = if (currentWorkspace == WorkspaceType.PROVIDER) "Provider" else "Buyer",
+                            color = Color.White,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+
+                    if (onLogout != null) {
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF1E293B))
+                                .clickable { onLogout() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Logout,
+                                contentDescription = "Log Out",
+                                tint = Color(0xFFEF4444),
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                    }
                 }
             }
 

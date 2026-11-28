@@ -21,6 +21,14 @@ service cloud.firestore {
       );
     }
 
+    // Users Collection (Strict User Isolation)
+    match /users/{userId} {
+      allow read: if isAuthenticated() && request.auth.uid == userId;
+      allow create: if isAuthenticated() && request.auth.uid == userId;
+      allow update: if isAuthenticated() && request.auth.uid == userId;
+      allow delete: if false;
+    }
+
     // Organizations
     match /organizations/{orgId} {
       allow read: if isAuthenticated();
@@ -54,7 +62,8 @@ service cloud.firestore {
       // Members Subcollection
       match /members/{memberId} {
         allow read: if isMemberOf(orgId);
-        allow write: if isOrgAdmin(orgId);
+        allow create: if isAuthenticated() && (isOrgAdmin(orgId) || request.auth.uid == memberId);
+        allow update, delete: if isOrgAdmin(orgId);
       }
     }
 

@@ -110,6 +110,16 @@ class AppRepository private constructor(private val context: Context) {
     private val _approvals = MutableStateFlow<List<ApprovalRecord>>(emptyList())
     val approvals: StateFlow<List<ApprovalRecord>> = _approvals.asStateFlow()
 
+    // Phase 1: Authentication State
+    private val _currentUserProfile = MutableStateFlow<UserProfile?>(persistence.loadUserProfile())
+    val currentUserProfile: StateFlow<UserProfile?> = _currentUserProfile.asStateFlow()
+
+    private val _authErrorMessage = MutableStateFlow<String?>(null)
+    val authErrorMessage: StateFlow<String?> = _authErrorMessage.asStateFlow()
+
+    private val _isAuthLoading = MutableStateFlow(false)
+    val isAuthLoading: StateFlow<Boolean> = _isAuthLoading.asStateFlow()
+
     init {
         // Authenticate anonymously if needed to satisfy Firestore security rules
         initFirebaseAuth()
@@ -120,7 +130,21 @@ class AppRepository private constructor(private val context: Context) {
 
     private fun initFirebaseAuth() {
         try {
-            if (auth?.currentUser == null) {
+            val user = auth?.currentUser
+            if (user != null && !user.isAnonymous) {
+                // If user is already authenticated with email/password, preserve profile
+                if (_currentUserProfile.value == null) {
+                    _currentUserProfile.value = UserProfile(
+                        uid = user.uid,
+                        fullName = user.displayName ?: "Authorized User",
+                        email = user.email ?: "",
+                        emailVerified = user.isEmailVerified,
+                        activeOrganizationId = _organization.value.id,
+                        organizationIds = listOf(_organization.value.id),
+                        onboardingCompleted = true
+                    )
+                }
+            } else if (auth?.currentUser == null) {
                 auth?.signInAnonymously()?.addOnSuccessListener {
                     Log.d("AppRepository", "Firebase authenticated anonymously: ${it.user?.uid}")
                 }?.addOnFailureListener {
@@ -973,6 +997,438 @@ class AppRepository private constructor(private val context: Context) {
             } else contract
         }
         _contracts.value = updated
+    }
+
+    // -------------------------------------------------------------------------
+    // Phase 1: Firebase Authentication & Organization Onboarding
+    // -------------------------------------------------------------------------
+    fun registerWithEmail(
+        fullName: String,
+        email: String,
+        password: String,
+        confirmPass: String,
+        termsAccepted: Boolean,
+        onResult: (Result<UserProfile>) -> Unit
+    ) {
+        if (fullName.isBlank()) {
+            onResult(Result.failure(IllegalArgumentException("Please enter your full name.")))
+            return
+        }
+        if (email.isBlank() || !email.contains("@") || !email.contains(".")) {
+            onResult(Result.failure(IllegalArgumentException("Please enter a valid business email address.")))
+            return
+        }
+        if (password.length < 6) {
+            onResult(Result.failure(IllegalArgumentException("Password must be at least 6 characters long.")))
+            return
+        }
+        if (password != confirmPass) {
+            onResult(Result.failure(IllegalArgumentException("Passwords do not match.")))
+            return
+        }
+        if (!termsAccepted) {
+            onResult(Result.failure(IllegalArgumentException("You must accept the terms and conditions.")))
+            return
+        }
+
+        _isAuthLoading.value = true
+        _authErrorMessage.value = null
+
+        val authInstance = auth
+        if (authInstance == null) {
+            // Local fallback if Firebase services are unreachable
+            val profile = UserProfile(
+                uid = "usr_" + UUID.randomUUID().toString().take(8),
+                fullName = fullName,
+                email = email.trim(),
+                emailVerified = false,
+                activeOrganizationId = null,
+                organizationIds = emptyList(),
+                onboardingCompleted = false
+            )
+            _currentUserProfile.value = profile
+            persistence.saveUserProfile(profile)
+            _isAuthLoading.value = false
+            onResult(Result.success(profile))
+            return
+        }
+
+        authInstance.createUserWithEmailAndPassword(email.trim(), password)
+            .addOnSuccessListener { authResult ->
+                val fbUser = authResult.user
+                fbUser?.sendEmailVerification()
+
+                val profile = UserProfile(
+                    uid = fbUser?.uid ?: ("usr_" + UUID.randomUUID().toString().take(8)),
+                    fullName = fullName,
+                    email = email.trim(),
+                    emailVerified = fbUser?.isEmailVerified ?: false,
+                    activeOrganizationId = null,
+                    organizationIds = emptyList(),
+                    onboardingCompleted = false,
+                    createdAt = System.currentTimeMillis(),
+                    updatedAt = System.currentTimeMillis()
+                )
+
+                ioScope.launch {
+                    try {
+                        firestore?.collection("users")?.document(profile.uid)?.set(
+                            mapOf(
+                                "uid" to profile.uid,
+                                "fullName" to profile.fullName,
+                                "email" to profile.email,
+                                "emailVerified" to profile.emailVerified,
+                                "activeOrganizationId" to profile.activeOrganizationId,
+                                "organizationIds" to profile.organizationIds,
+                                "onboardingCompleted" to profile.onboardingCompleted,
+                                "createdAt" to profile.createdAt,
+                                "updatedAt" to profile.updatedAt
+                            )
+                        )
+                    } catch (e: Exception) {
+                        Log.w("AppRepository", "Failed to write user to Firestore: ${e.message}")
+                    }
+                }
+
+                _currentUserProfile.value = profile
+                persistence.saveUserProfile(profile)
+                _isAuthLoading.value = false
+                onResult(Result.success(profile))
+            }
+            .addOnFailureListener { e ->
+                _isAuthLoading.value = false
+                _authErrorMessage.value = e.localizedMessage
+                onResult(Result.failure(e))
+            }
+    }
+
+    fun loginWithEmail(
+        email: String,
+        password: String,
+        onResult: (Result<UserProfile>) -> Unit
+    ) {
+        if (email.isBlank() || password.isBlank()) {
+            onResult(Result.failure(IllegalArgumentException("Please enter both email and password.")))
+            return
+        }
+
+        _isAuthLoading.value = true
+        _authErrorMessage.value = null
+
+        val authInstance = auth
+        if (authInstance == null) {
+            val fallbackProfile = UserProfile(
+                uid = "usr_demo_01",
+                fullName = "Demo Enterprise User",
+                email = email.trim(),
+                emailVerified = true,
+                activeOrganizationId = _organization.value.id,
+                organizationIds = listOf(_organization.value.id),
+                onboardingCompleted = true
+            )
+            _currentUserProfile.value = fallbackProfile
+            persistence.saveUserProfile(fallbackProfile)
+            _isAuthLoading.value = false
+            onResult(Result.success(fallbackProfile))
+            return
+        }
+
+        authInstance.signInWithEmailAndPassword(email.trim(), password)
+            .addOnSuccessListener { authResult ->
+                val fbUser = authResult.user
+                val uid = fbUser?.uid ?: ""
+
+                firestore?.collection("users")?.document(uid)?.get()
+                    ?.addOnSuccessListener { doc ->
+                        val profile = if (doc != null && doc.exists()) {
+                            UserProfile(
+                                uid = uid,
+                                fullName = doc.getString("fullName") ?: "Authorized User",
+                                email = doc.getString("email") ?: (fbUser?.email ?: ""),
+                                emailVerified = fbUser?.isEmailVerified ?: true,
+                                activeOrganizationId = doc.getString("activeOrganizationId"),
+                                organizationIds = (doc.get("organizationIds") as? List<*>)?.mapNotNull { it?.toString() } ?: emptyList(),
+                                onboardingCompleted = doc.getBoolean("onboardingCompleted") ?: false
+                            )
+                        } else {
+                            UserProfile(
+                                uid = uid,
+                                fullName = fbUser?.displayName ?: "Enterprise User",
+                                email = fbUser?.email ?: email.trim(),
+                                emailVerified = fbUser?.isEmailVerified ?: true,
+                                activeOrganizationId = _organization.value.id,
+                                organizationIds = listOf(_organization.value.id),
+                                onboardingCompleted = true
+                            )
+                        }
+
+                        _currentUserProfile.value = profile
+                        persistence.saveUserProfile(profile)
+
+                        profile.activeOrganizationId?.let { orgId ->
+                            loadOrganizationById(orgId)
+                        }
+
+                        _isAuthLoading.value = false
+                        onResult(Result.success(profile))
+                    }
+                    ?.addOnFailureListener {
+                        val profile = UserProfile(
+                            uid = uid,
+                            fullName = fbUser?.displayName ?: "Enterprise User",
+                            email = fbUser?.email ?: email.trim(),
+                            emailVerified = fbUser?.isEmailVerified ?: true,
+                            activeOrganizationId = _organization.value.id,
+                            organizationIds = listOf(_organization.value.id),
+                            onboardingCompleted = true
+                        )
+                        _currentUserProfile.value = profile
+                        persistence.saveUserProfile(profile)
+                        _isAuthLoading.value = false
+                        onResult(Result.success(profile))
+                    }
+            }
+            .addOnFailureListener { e ->
+                _isAuthLoading.value = false
+                _authErrorMessage.value = e.localizedMessage
+                onResult(Result.failure(e))
+            }
+    }
+
+    fun resendEmailVerification(onResult: (Result<Unit>) -> Unit) {
+        val user = auth?.currentUser
+        if (user != null) {
+            user.sendEmailVerification()
+                .addOnSuccessListener { onResult(Result.success(Unit)) }
+                .addOnFailureListener { e -> onResult(Result.failure(e)) }
+        } else {
+            onResult(Result.failure(IllegalStateException("No authenticated user found.")))
+        }
+    }
+
+    fun checkEmailVerificationStatus(onResult: (Boolean) -> Unit) {
+        val user = auth?.currentUser
+        if (user != null) {
+            user.reload().addOnCompleteListener {
+                val isVerified = user.isEmailVerified
+                val current = _currentUserProfile.value
+                if (current != null) {
+                    val updated = current.copy(emailVerified = isVerified)
+                    _currentUserProfile.value = updated
+                    persistence.saveUserProfile(updated)
+                }
+                onResult(isVerified)
+            }
+        } else {
+            val current = _currentUserProfile.value
+            val isVerified = current?.emailVerified ?: true
+            onResult(isVerified)
+        }
+    }
+
+    fun sendPasswordReset(email: String, onResult: (Result<Unit>) -> Unit) {
+        if (email.isBlank() || !email.contains("@")) {
+            onResult(Result.failure(IllegalArgumentException("Please enter a valid email address.")))
+            return
+        }
+        val authInstance = auth
+        if (authInstance != null) {
+            authInstance.sendPasswordResetEmail(email.trim())
+                .addOnSuccessListener { onResult(Result.success(Unit)) }
+                .addOnFailureListener { e -> onResult(Result.failure(e)) }
+        } else {
+            onResult(Result.success(Unit))
+        }
+    }
+
+    fun createOrganizationOnboarding(
+        orgName: String,
+        orgType: WorkspaceType,
+        industry: String,
+        companySize: String,
+        description: String,
+        website: String,
+        contactEmail: String,
+        location: String,
+        onResult: (Result<Organization>) -> Unit
+    ) {
+        if (orgName.isBlank()) {
+            onResult(Result.failure(IllegalArgumentException("Organization name is required.")))
+            return
+        }
+        if (industry.isBlank()) {
+            onResult(Result.failure(IllegalArgumentException("Industry is required.")))
+            return
+        }
+        if (contactEmail.isBlank() || !contactEmail.contains("@")) {
+            onResult(Result.failure(IllegalArgumentException("Valid contact email is required.")))
+            return
+        }
+
+        _isAuthLoading.value = true
+
+        val orgId = "org_" + UUID.randomUUID().toString().take(8)
+        val uid = _currentUserProfile.value?.uid ?: (auth?.currentUser?.uid ?: "usr_owner_01")
+
+        val newOrg = Organization(
+            id = orgId,
+            name = orgName,
+            tagline = if (orgType == WorkspaceType.PROVIDER) "Verified Enterprise Technology Partner" else "Enterprise Procurement Organization",
+            description = description.ifBlank { "Leading organization specializing in $industry." },
+            industry = industry,
+            size = companySize.ifBlank { "11-50 employees" },
+            location = location.ifBlank { "San Francisco, CA" },
+            website = website.ifBlank { "https://${orgName.lowercase().replace(" ", "")}.com" },
+            contactEmail = contactEmail,
+            type = orgType,
+            isVerified = true,
+            activeDealsCount = 1,
+            trustScore = 95
+        )
+
+        ioScope.launch {
+            try {
+                val db = firestore
+                if (db != null) {
+                    db.collection("organizations").document(orgId).set(
+                        mapOf(
+                            "organizationId" to orgId,
+                            "name" to newOrg.name,
+                            "organizationName" to newOrg.name,
+                            "tagline" to newOrg.tagline,
+                            "description" to newOrg.description,
+                            "industry" to newOrg.industry,
+                            "size" to newOrg.size,
+                            "location" to newOrg.location,
+                            "website" to newOrg.website,
+                            "contactEmail" to newOrg.contactEmail,
+                            "organizationType" to newOrg.type.name,
+                            "createdBy" to uid,
+                            "createdAt" to System.currentTimeMillis()
+                        )
+                    )
+
+                    db.collection("organizations").document(orgId)
+                        .collection("members").document(uid).set(
+                            mapOf(
+                                "uid" to uid,
+                                "organizationId" to orgId,
+                                "role" to "OWNER",
+                                "status" to "ACTIVE",
+                                "joinedAt" to System.currentTimeMillis()
+                            )
+                        )
+
+                    db.collection("users").document(uid).set(
+                        mapOf(
+                            "activeOrganizationId" to orgId,
+                            "organizationIds" to listOf(orgId),
+                            "onboardingCompleted" to true,
+                            "updatedAt" to System.currentTimeMillis()
+                        ),
+                        SetOptions.merge()
+                    )
+                }
+            } catch (e: Exception) {
+                Log.w("AppRepository", "Firestore org creation error: ${e.message}")
+            }
+        }
+
+        _organization.value = newOrg
+        persistence.saveOrganization(newOrg)
+
+        val currentProfile = _currentUserProfile.value ?: UserProfile(uid = uid, fullName = "Authorized User", email = contactEmail)
+        val updatedProfile = currentProfile.copy(
+            activeOrganizationId = orgId,
+            organizationIds = currentProfile.organizationIds + orgId,
+            onboardingCompleted = true
+        )
+        _currentUserProfile.value = updatedProfile
+        persistence.saveUserProfile(updatedProfile)
+
+        _isAuthLoading.value = false
+        onResult(Result.success(newOrg))
+    }
+
+    private fun loadOrganizationById(orgId: String) {
+        if (orgId == SampleData.PixelCraftOrg.id) {
+            _organization.value = SampleData.PixelCraftOrg
+            return
+        } else if (orgId == SampleData.FreshMartOrg.id) {
+            _organization.value = SampleData.FreshMartOrg
+            return
+        }
+
+        ioScope.launch {
+            try {
+                firestore?.collection("organizations")?.document(orgId)?.get()
+                    ?.addOnSuccessListener { doc ->
+                        if (doc != null && doc.exists()) {
+                            val name = doc.getString("name") ?: doc.getString("organizationName") ?: "Organization"
+                            val typeStr = doc.getString("organizationType") ?: "PROVIDER"
+                            val type = try { WorkspaceType.valueOf(typeStr) } catch (e: Exception) { WorkspaceType.PROVIDER }
+                            val loaded = Organization(
+                                id = orgId,
+                                name = name,
+                                tagline = doc.getString("tagline") ?: "",
+                                description = doc.getString("description") ?: "",
+                                industry = doc.getString("industry") ?: "Technology",
+                                size = doc.getString("size") ?: "11-50 employees",
+                                location = doc.getString("location") ?: "San Francisco, CA",
+                                website = doc.getString("website") ?: "",
+                                contactEmail = doc.getString("contactEmail") ?: "",
+                                type = type
+                            )
+                            _organization.value = loaded
+                            persistence.saveOrganization(loaded)
+                        }
+                    }
+            } catch (e: Exception) {
+                Log.w("AppRepository", "Error loading org $orgId: ${e.message}")
+            }
+        }
+    }
+
+    fun quickDemoLogin(workspaceType: WorkspaceType) {
+        if (workspaceType == WorkspaceType.PROVIDER) {
+            val profile = UserProfile(
+                uid = "usr_david_vance",
+                fullName = "David Vance",
+                email = "david@pixelcraft.dev",
+                emailVerified = true,
+                activeOrganizationId = SampleData.PixelCraftOrg.id,
+                organizationIds = listOf(SampleData.PixelCraftOrg.id),
+                onboardingCompleted = true
+            )
+            _currentUserProfile.value = profile
+            persistence.saveUserProfile(profile)
+            _organization.value = SampleData.PixelCraftOrg
+            persistence.saveOrganization(SampleData.PixelCraftOrg)
+        } else {
+            val profile = UserProfile(
+                uid = "usr_sarah_chen",
+                fullName = "Sarah Chen",
+                email = "sarah.chen@freshmart.com",
+                emailVerified = true,
+                activeOrganizationId = SampleData.FreshMartOrg.id,
+                organizationIds = listOf(SampleData.FreshMartOrg.id),
+                onboardingCompleted = true
+            )
+            _currentUserProfile.value = profile
+            persistence.saveUserProfile(profile)
+            _organization.value = SampleData.FreshMartOrg
+            persistence.saveOrganization(SampleData.FreshMartOrg)
+        }
+    }
+
+    fun logout() {
+        try {
+            auth?.signOut()
+        } catch (e: Exception) {
+            Log.w("AppRepository", "Signout error: ${e.message}")
+        }
+        persistence.clearUserProfile()
+        _currentUserProfile.value = null
     }
 
     companion object {

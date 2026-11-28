@@ -17,6 +17,7 @@ class LocalPersistenceManager(private val context: Context) {
     private val caseStudiesFile = File(baseDir, "case_studies.json")
     private val serviceBlocksFile = File(baseDir, "service_blocks.json")
     private val proposalsFile = File(baseDir, "proposals.json")
+    private val userProfileFile = File(baseDir, "user_profile.json")
 
     // --- Organization Profile ---
     fun loadOrganization(): Organization {
@@ -150,6 +151,41 @@ class LocalPersistenceManager(private val context: Context) {
     fun saveProposals(proposals: List<Proposal>) {
         try {
             proposalsFile.writeText(gson.toJson(proposals))
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    // --- User Profile & Session ---
+    fun loadUserProfile(): UserProfile? {
+        return try {
+            if (userProfileFile.exists()) {
+                gson.fromJson(userProfileFile.readText(), UserProfile::class.java)
+            } else {
+                null
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun saveUserProfile(profile: UserProfile?) {
+        try {
+            if (profile != null) {
+                userProfileFile.writeText(gson.toJson(profile))
+            } else if (userProfileFile.exists()) {
+                userProfileFile.delete()
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    fun clearUserProfile() {
+        try {
+            if (userProfileFile.exists()) {
+                userProfileFile.delete()
+            }
         } catch (e: Exception) {
             e.printStackTrace()
         }

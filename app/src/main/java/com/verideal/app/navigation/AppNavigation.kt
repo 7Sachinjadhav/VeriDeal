@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.NavHost
@@ -17,10 +19,12 @@ import com.verideal.app.data.model.WorkspaceType
 import com.verideal.app.data.repository.AppRepository
 import com.verideal.app.ui.components.VeriDealBottomNavBar
 import com.verideal.app.ui.components.VeriDealTopAppBar
+import com.verideal.app.ui.screens.auth.*
 import com.verideal.app.ui.screens.buyer.*
 import com.verideal.app.ui.screens.common.DigitalDealRoomScreen
 import com.verideal.app.ui.screens.common.PlaceholderTabScreen
 import com.verideal.app.ui.screens.provider.*
+import com.verideal.app.ui.theme.PrimaryNavy
 import com.verideal.app.ui.viewmodel.*
 
 @Composable
@@ -30,6 +34,9 @@ fun AppNavigation(
     val context = LocalContext.current
     val repository = remember { AppRepository.getInstance(context) }
 
+    val authViewModel = remember { AuthViewModel(repository) }
+    val authUiState by authViewModel.uiState.collectAsState()
+
     val capabilityViewModel = remember { CapabilityViewModel(repository) }
     val caseStudiesViewModel = remember { CaseStudiesViewModel(repository) }
     val serviceBlocksViewModel = remember { ServiceBlocksViewModel(repository) }
@@ -37,6 +44,58 @@ fun AppNavigation(
     val buyerDiscoveryViewModel = remember { BuyerDiscoveryViewModel(repository) }
     val dealRoomViewModel = remember { DealRoomViewModel(repository) }
     val contractVerificationViewModel = remember { ContractVerificationViewModel(repository) }
+
+    when (val state = authUiState) {
+        is AuthUiState.Unauthenticated -> {
+            LoginScreen(
+                viewModel = authViewModel,
+                onLoginSuccess = {}
+            )
+            return
+        }
+        is AuthUiState.Authenticating -> {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = PrimaryNavy)
+            }
+            return
+        }
+        is AuthUiState.EmailVerificationRequired -> {
+            EmailVerificationScreen(
+                email = state.email,
+                viewModel = authViewModel
+            )
+            return
+        }
+        is AuthUiState.OrganizationSelectionRequired -> {
+            OrganizationOnboardingScreen(
+                viewModel = authViewModel
+            )
+            return
+        }
+        is AuthUiState.OrganizationSetupRequired -> {
+            CreateOrganizationScreen(
+                viewModel = authViewModel,
+                onBack = { authViewModel.clearError() }
+            )
+            return
+        }
+        is AuthUiState.Error -> {
+            LoginScreen(
+                viewModel = authViewModel,
+                onLoginSuccess = {}
+            )
+            return
+        }
+        is AuthUiState.Authenticated -> {
+            LaunchedEffect(state.organization.id) {
+                if (state.organization.type == WorkspaceType.PROVIDER) {
+                    workspaceState.switchTo(WorkspaceType.PROVIDER)
+                } else {
+                    workspaceState.switchTo(WorkspaceType.BUYER)
+                }
+            }
+        }
+    }
 
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -73,6 +132,9 @@ fun AppNavigation(
                         navController.navigate(targetRoute) {
                             popUpTo(0) { inclusive = true }
                         }
+                    },
+                    onLogout = {
+                        authViewModel.logout()
                     }
                 )
             }
