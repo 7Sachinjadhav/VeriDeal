@@ -211,7 +211,7 @@ fun ProposalBuilderScreen(
                     VeriDealCard {
                         Text("STEP 1: PROJECT & BUYER IDENTIFICATION", color = PrimaryNavy, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(10.dp))
-                        OutlinedTextField(
+                        VeriDealTextField(
                             value = title,
                             onValueChange = { viewModel.proposalTitle.value = it },
                             label = { Text("Proposal Title*") },
@@ -231,7 +231,7 @@ fun ProposalBuilderScreen(
                         }
 
                         Spacer(modifier = Modifier.height(8.dp))
-                        OutlinedTextField(
+                        VeriDealTextField(
                             value = category,
                             onValueChange = { viewModel.projectCategory.value = it },
                             label = { Text("Project Category") },
@@ -239,7 +239,7 @@ fun ProposalBuilderScreen(
                             singleLine = true
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        OutlinedTextField(
+                        VeriDealTextField(
                             value = description,
                             onValueChange = { viewModel.projectDescription.value = it },
                             label = { Text("Executive Project Overview*") },
@@ -247,7 +247,7 @@ fun ProposalBuilderScreen(
                             maxLines = 3
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        OutlinedTextField(
+                        VeriDealTextField(
                             value = timelineWeeks.toString(),
                             onValueChange = { viewModel.timelineWeeks.value = it.toIntOrNull() ?: 6 },
                             label = { Text("Estimated Delivery Duration (Weeks)") },
@@ -362,14 +362,14 @@ fun ProposalBuilderScreen(
 
                         // Discount & Tax configuration
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(
+                            VeriDealTextField(
                                 value = discountPercent.toString(),
                                 onValueChange = { viewModel.discountPercent.value = it.toDoubleOrNull() ?: 0.0 },
                                 label = { Text("Discount (%)") },
                                 modifier = Modifier.weight(1f),
                                 singleLine = true
                             )
-                            OutlinedTextField(
+                            VeriDealTextField(
                                 value = taxPercent.toString(),
                                 onValueChange = { viewModel.taxPercent.value = it.toDoubleOrNull() ?: 5.0 },
                                 label = { Text("Applicable Tax (%)") },
@@ -421,7 +421,7 @@ fun ProposalBuilderScreen(
                     VeriDealCard {
                         Text("STEP 4: DETAILED PROJECT SCOPE & MILESTONES", color = PrimaryNavy, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(10.dp))
-                        OutlinedTextField(
+                        VeriDealTextField(
                             value = viewModel.scopeOverview.collectAsState().value,
                             onValueChange = { viewModel.scopeOverview.value = it },
                             label = { Text("Scope Overview & Architecture Architecture*") },
@@ -459,7 +459,7 @@ fun ProposalBuilderScreen(
                             Text("• $term", color = TextPrimary, fontSize = 12.sp, modifier = Modifier.padding(vertical = 2.dp))
                         }
                         Spacer(modifier = Modifier.height(10.dp))
-                        OutlinedTextField(
+                        VeriDealTextField(
                             value = viewModel.validityDays.collectAsState().value.toString(),
                             onValueChange = { viewModel.validityDays.value = it.toIntOrNull() ?: 30 },
                             label = { Text("Proposal Validity Period (Days)") },
@@ -467,7 +467,7 @@ fun ProposalBuilderScreen(
                             singleLine = true
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        OutlinedTextField(
+                        VeriDealTextField(
                             value = viewModel.revisionPolicy.collectAsState().value,
                             onValueChange = { viewModel.revisionPolicy.value = it },
                             label = { Text("Revision & Negotiation Terms") },
@@ -617,11 +617,11 @@ fun ProposalBuilderScreen(
             title = { Text("Add Custom Line Item", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = customTitle, onValueChange = { customTitle = it }, label = { Text("Service Title*") }, singleLine = true)
-                    OutlinedTextField(value = customCategory, onValueChange = { customCategory = it }, label = { Text("Category") }, singleLine = true)
+                    VeriDealTextField(value = customTitle, onValueChange = { customTitle = it }, label = { Text("Service Title*") }, singleLine = true)
+                    VeriDealTextField(value = customCategory, onValueChange = { customCategory = it }, label = { Text("Category") }, singleLine = true)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(value = customPrice, onValueChange = { customPrice = it }, label = { Text("Unit Price ($)") }, modifier = Modifier.weight(1f), singleLine = true)
-                        OutlinedTextField(value = customQty, onValueChange = { customQty = it }, label = { Text("Qty") }, modifier = Modifier.weight(1f), singleLine = true)
+                        VeriDealTextField(value = customPrice, onValueChange = { customPrice = it }, label = { Text("Unit Price ($)") }, modifier = Modifier.weight(1f), singleLine = true)
+                        VeriDealTextField(value = customQty, onValueChange = { customQty = it }, label = { Text("Qty") }, modifier = Modifier.weight(1f), singleLine = true)
                     }
                 }
             },

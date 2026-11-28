@@ -132,7 +132,9 @@ fun BuyerDiscoveryScreen(
                             modifier = Modifier.fillMaxWidth(),
                             placeholder = { Text("Enter your software requirements (e.g. Flutter mobile app, payment gateway, FCM push, cloud hosting)...", fontSize = 12.sp) },
                             maxLines = 4,
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(10.dp),
+                            textStyle = veriDealTextStyle,
+                            colors = veriDealTextFieldColors()
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         Row(

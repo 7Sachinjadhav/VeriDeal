@@ -304,7 +304,9 @@ fun ContractVerificationScreen(
                             onValueChange = { viewModel.enteredOtp.value = it },
                             placeholder = { Text("Enter 6 digits (e.g. $simulatedOtp)") },
                             modifier = Modifier.fillMaxWidth(),
-                            singleLine = true
+                            singleLine = true,
+                            textStyle = veriDealTextStyle,
+                            colors = veriDealTextFieldColors()
                         )
 
                         if (otpError != null) {

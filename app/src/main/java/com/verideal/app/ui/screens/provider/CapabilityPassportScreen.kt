@@ -537,14 +537,14 @@ fun CapabilityPassportScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Agency Name*") }, singleLine = true)
-                    OutlinedTextField(value = tagline, onValueChange = { tagline = it }, label = { Text("Tagline") }, singleLine = true)
-                    OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text("Description") }, maxLines = 3)
-                    OutlinedTextField(value = industry, onValueChange = { industry = it }, label = { Text("Industry") }, singleLine = true)
-                    OutlinedTextField(value = size, onValueChange = { size = it }, label = { Text("Company Size (e.g. 25-50 Engineers)") }, singleLine = true)
-                    OutlinedTextField(value = location, onValueChange = { location = it }, label = { Text("Headquarters Location") }, singleLine = true)
-                    OutlinedTextField(value = website, onValueChange = { website = it }, label = { Text("Website") }, singleLine = true)
-                    OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Contact Email") }, singleLine = true)
+                    VeriDealTextField(value = name, onValueChange = { name = it }, label = { Text("Agency Name*") }, singleLine = true)
+                    VeriDealTextField(value = tagline, onValueChange = { tagline = it }, label = { Text("Tagline") }, singleLine = true)
+                    VeriDealTextField(value = description, onValueChange = { description = it }, label = { Text("Description") }, maxLines = 3)
+                    VeriDealTextField(value = industry, onValueChange = { industry = it }, label = { Text("Industry") }, singleLine = true)
+                    VeriDealTextField(value = size, onValueChange = { size = it }, label = { Text("Company Size (e.g. 25-50 Engineers)") }, singleLine = true)
+                    VeriDealTextField(value = location, onValueChange = { location = it }, label = { Text("Headquarters Location") }, singleLine = true)
+                    VeriDealTextField(value = website, onValueChange = { website = it }, label = { Text("Website") }, singleLine = true)
+                    VeriDealTextField(value = email, onValueChange = { email = it }, label = { Text("Contact Email") }, singleLine = true)
                 }
             },
             confirmButton = {
@@ -602,10 +602,10 @@ fun CapabilityPassportScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Skill / Capability Name*") }, singleLine = true)
-                    OutlinedTextField(value = category, onValueChange = { category = it }, label = { Text("Category") }, singleLine = true)
-                    OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text("Technical Description") }, maxLines = 2)
-                    OutlinedTextField(value = yearsExp, onValueChange = { yearsExp = it }, label = { Text("Years of Experience") }, singleLine = true)
+                    VeriDealTextField(value = name, onValueChange = { name = it }, label = { Text("Skill / Capability Name*") }, singleLine = true)
+                    VeriDealTextField(value = category, onValueChange = { category = it }, label = { Text("Category") }, singleLine = true)
+                    VeriDealTextField(value = description, onValueChange = { description = it }, label = { Text("Technical Description") }, maxLines = 2)
+                    VeriDealTextField(value = yearsExp, onValueChange = { yearsExp = it }, label = { Text("Years of Experience") }, singleLine = true)
 
                     Text("Proficiency Level:", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -644,7 +644,7 @@ fun CapabilityPassportScreen(
                     }
 
                     if (status != VerificationStatus.SELF_DECLARED) {
-                        OutlinedTextField(
+                        VeriDealTextField(
                             value = evidenceCount,
                             onValueChange = { evidenceCount = it },
                             label = { Text("Evidence Documents Attached") },
@@ -706,12 +706,12 @@ fun CapabilityPassportScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Certification Title*") }, singleLine = true)
-                    OutlinedTextField(value = issuer, onValueChange = { issuer = it }, label = { Text("Issuing Organization*") }, singleLine = true)
-                    OutlinedTextField(value = year, onValueChange = { year = it }, label = { Text("Issue Year") }, singleLine = true)
-                    OutlinedTextField(value = expiry, onValueChange = { expiry = it }, label = { Text("Expiration Date (or 'Never')") }, singleLine = true)
-                    OutlinedTextField(value = credId, onValueChange = { credId = it }, label = { Text("Credential ID") }, singleLine = true)
-                    OutlinedTextField(value = credUrl, onValueChange = { credUrl = it }, label = { Text("Verification URL") }, singleLine = true)
+                    VeriDealTextField(value = title, onValueChange = { title = it }, label = { Text("Certification Title*") }, singleLine = true)
+                    VeriDealTextField(value = issuer, onValueChange = { issuer = it }, label = { Text("Issuing Organization*") }, singleLine = true)
+                    VeriDealTextField(value = year, onValueChange = { year = it }, label = { Text("Issue Year") }, singleLine = true)
+                    VeriDealTextField(value = expiry, onValueChange = { expiry = it }, label = { Text("Expiration Date (or 'Never')") }, singleLine = true)
+                    VeriDealTextField(value = credId, onValueChange = { credId = it }, label = { Text("Credential ID") }, singleLine = true)
+                    VeriDealTextField(value = credUrl, onValueChange = { credUrl = it }, label = { Text("Verification URL") }, singleLine = true)
                 }
             },
             confirmButton = {

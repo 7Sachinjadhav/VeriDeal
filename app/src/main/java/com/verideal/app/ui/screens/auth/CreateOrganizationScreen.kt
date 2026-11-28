@@ -21,6 +21,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.verideal.app.data.model.WorkspaceType
+import com.verideal.app.ui.components.veriDealTextFieldColors
+import com.verideal.app.ui.components.veriDealTextStyle
 import com.verideal.app.ui.theme.PrimaryBlue
 import com.verideal.app.ui.theme.PrimaryNavy
 import com.verideal.app.ui.theme.SecondaryTeal
@@ -126,6 +128,8 @@ fun CreateOrganizationScreen(
                         placeholder = { Text(if (isProvider) "e.g. PixelCraft Studios" else "e.g. FreshMart Global") },
                         leadingIcon = { Icon(Icons.Default.Badge, contentDescription = null, tint = PrimaryBlue) },
                         singleLine = true,
+                        textStyle = veriDealTextStyle,
+                        colors = veriDealTextFieldColors(),
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -136,6 +140,8 @@ fun CreateOrganizationScreen(
                         placeholder = { Text("e.g. Mobile Engineering, Fintech, Cloud") },
                         leadingIcon = { Icon(Icons.Default.Category, contentDescription = null, tint = PrimaryBlue) },
                         singleLine = true,
+                        textStyle = veriDealTextStyle,
+                        colors = veriDealTextFieldColors(),
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -146,6 +152,8 @@ fun CreateOrganizationScreen(
                         placeholder = { Text("e.g. 11-50 employees") },
                         leadingIcon = { Icon(Icons.Default.Groups, contentDescription = null, tint = PrimaryBlue) },
                         singleLine = true,
+                        textStyle = veriDealTextStyle,
+                        colors = veriDealTextFieldColors(),
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -156,6 +164,8 @@ fun CreateOrganizationScreen(
                         placeholder = { Text("e.g. San Francisco, CA") },
                         leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null, tint = PrimaryBlue) },
                         singleLine = true,
+                        textStyle = veriDealTextStyle,
+                        colors = veriDealTextFieldColors(),
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -166,6 +176,8 @@ fun CreateOrganizationScreen(
                         placeholder = { Text("https://example.com") },
                         leadingIcon = { Icon(Icons.Default.Language, contentDescription = null, tint = PrimaryBlue) },
                         singleLine = true,
+                        textStyle = veriDealTextStyle,
+                        colors = veriDealTextFieldColors(),
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -177,6 +189,8 @@ fun CreateOrganizationScreen(
                         leadingIcon = { Icon(Icons.Default.Mail, contentDescription = null, tint = PrimaryBlue) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         singleLine = true,
+                        textStyle = veriDealTextStyle,
+                        colors = veriDealTextFieldColors(),
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -186,6 +200,8 @@ fun CreateOrganizationScreen(
                         label = { Text("Organization Overview & Bio") },
                         placeholder = { Text("Brief description of services, capabilities or procurement needs...") },
                         maxLines = 4,
+                        textStyle = veriDealTextStyle,
+                        colors = veriDealTextFieldColors(),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }

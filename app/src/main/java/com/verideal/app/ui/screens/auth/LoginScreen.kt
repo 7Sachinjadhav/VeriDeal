@@ -24,6 +24,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.verideal.app.data.model.WorkspaceType
+import com.verideal.app.ui.components.veriDealTextFieldColors
+import com.verideal.app.ui.components.veriDealTextStyle
 import com.verideal.app.ui.theme.PrimaryBlue
 import com.verideal.app.ui.theme.PrimaryNavy
 import com.verideal.app.ui.theme.SecondaryTeal
@@ -62,6 +64,8 @@ fun LoginScreen(
                         onValueChange = { viewModel.resetEmailInput = it },
                         label = { Text("Business Email") },
                         singleLine = true,
+                        textStyle = veriDealTextStyle,
+                        colors = veriDealTextFieldColors(),
                         modifier = Modifier.fillMaxWidth()
                     )
                     viewModel.resetSuccessMessage?.let { msg ->
@@ -235,6 +239,8 @@ fun LoginScreen(
                             leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = PrimaryBlue) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                             singleLine = true,
+                            textStyle = veriDealTextStyle,
+                            colors = veriDealTextFieldColors(),
                             modifier = Modifier.fillMaxWidth()
                         )
 
@@ -254,6 +260,8 @@ fun LoginScreen(
                             visualTransformation = if (viewModel.passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                             singleLine = true,
+                            textStyle = veriDealTextStyle,
+                            colors = veriDealTextFieldColors(),
                             modifier = Modifier.fillMaxWidth()
                         )
 
@@ -307,6 +315,8 @@ fun LoginScreen(
                             label = { Text("Full Name") },
                             leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = PrimaryBlue) },
                             singleLine = true,
+                            textStyle = veriDealTextStyle,
+                            colors = veriDealTextFieldColors(),
                             modifier = Modifier.fillMaxWidth()
                         )
 
@@ -317,6 +327,8 @@ fun LoginScreen(
                             leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = PrimaryBlue) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                             singleLine = true,
+                            textStyle = veriDealTextStyle,
+                            colors = veriDealTextFieldColors(),
                             modifier = Modifier.fillMaxWidth()
                         )
 
@@ -328,6 +340,8 @@ fun LoginScreen(
                             visualTransformation = PasswordVisualTransformation(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                             singleLine = true,
+                            textStyle = veriDealTextStyle,
+                            colors = veriDealTextFieldColors(),
                             modifier = Modifier.fillMaxWidth()
                         )
 
@@ -339,6 +353,8 @@ fun LoginScreen(
                             visualTransformation = PasswordVisualTransformation(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                             singleLine = true,
+                            textStyle = veriDealTextStyle,
+                            colors = veriDealTextFieldColors(),
                             modifier = Modifier.fillMaxWidth()
                         )
 

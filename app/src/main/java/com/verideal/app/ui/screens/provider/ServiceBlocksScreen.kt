@@ -111,7 +111,7 @@ fun ServiceBlocksScreen(
         ) {
             // Search Bar
             item {
-                OutlinedTextField(
+                VeriDealTextField(
                     value = searchQuery,
                     onValueChange = { viewModel.onSearchQueryChanged(it) },
                     modifier = Modifier.fillMaxWidth(),
@@ -124,8 +124,7 @@ fun ServiceBlocksScreen(
                             }
                         }
                     },
-                    singleLine = true,
-                    shape = RoundedCornerShape(10.dp)
+                    singleLine = true
                 )
             }
 
@@ -311,18 +310,18 @@ fun ServiceBlocksScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Service Name*") }, singleLine = true)
-                    OutlinedTextField(value = category, onValueChange = { category = it }, label = { Text("Category") }, singleLine = true)
-                    OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text("Service Description*") }, maxLines = 2)
+                    VeriDealTextField(value = name, onValueChange = { name = it }, label = { Text("Service Name*") }, singleLine = true)
+                    VeriDealTextField(value = category, onValueChange = { category = it }, label = { Text("Category") }, singleLine = true)
+                    VeriDealTextField(value = description, onValueChange = { description = it }, label = { Text("Service Description*") }, maxLines = 2)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(
+                        VeriDealTextField(
                             value = price,
                             onValueChange = { price = it },
                             label = { Text("Price (USD)*") },
                             modifier = Modifier.weight(1f),
                             singleLine = true
                         )
-                        OutlinedTextField(
+                        VeriDealTextField(
                             value = durationDays,
                             onValueChange = { durationDays = it },
                             label = { Text("Duration (Days)") },
@@ -330,8 +329,8 @@ fun ServiceBlocksScreen(
                             singleLine = true
                         )
                     }
-                    OutlinedTextField(value = unit, onValueChange = { unit = it }, label = { Text("Pricing Unit (e.g. Fixed Project, Per Sprint)") }, singleLine = true)
-                    OutlinedTextField(value = deliverablesString, onValueChange = { deliverablesString = it }, label = { Text("Deliverables (comma separated)") }, maxLines = 2)
+                    VeriDealTextField(value = unit, onValueChange = { unit = it }, label = { Text("Pricing Unit (e.g. Fixed Project, Per Sprint)") }, singleLine = true)
+                    VeriDealTextField(value = deliverablesString, onValueChange = { deliverablesString = it }, label = { Text("Deliverables (comma separated)") }, maxLines = 2)
                 }
             },
             confirmButton = {

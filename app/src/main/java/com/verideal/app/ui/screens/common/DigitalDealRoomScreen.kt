@@ -129,7 +129,9 @@ fun DigitalDealRoomScreen(
                             placeholder = { Text("Write message or negotiation comment...", fontSize = 12.sp) },
                             modifier = Modifier.weight(1f),
                             singleLine = true,
-                            shape = RoundedCornerShape(20.dp)
+                            shape = RoundedCornerShape(20.dp),
+                            textStyle = veriDealTextStyle,
+                            colors = veriDealTextFieldColors()
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         IconButton(
@@ -382,7 +384,9 @@ fun DigitalDealRoomScreen(
                         onValueChange = { revisionNotes = it },
                         placeholder = { Text("e.g. Please add automated payment reconciliation...", fontSize = 12.sp) },
                         modifier = Modifier.fillMaxWidth(),
-                        maxLines = 3
+                        maxLines = 3,
+                        textStyle = veriDealTextStyle,
+                        colors = veriDealTextFieldColors()
                     )
                 }
             },

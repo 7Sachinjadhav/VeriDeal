@@ -106,7 +106,7 @@ fun CaseStudiesScreen(
         ) {
             // Search Bar
             item {
-                OutlinedTextField(
+                VeriDealTextField(
                     value = searchQuery,
                     onValueChange = { viewModel.onSearchQueryChanged(it) },
                     modifier = Modifier.fillMaxWidth(),
@@ -119,8 +119,7 @@ fun CaseStudiesScreen(
                             }
                         }
                     },
-                    singleLine = true,
-                    shape = RoundedCornerShape(10.dp)
+                    singleLine = true
                 )
             }
 
@@ -350,14 +349,14 @@ fun CaseStudiesScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Project Title*") }, singleLine = true)
-                    OutlinedTextField(value = client, onValueChange = { client = it }, label = { Text("Client Name") }, singleLine = true)
-                    OutlinedTextField(value = industry, onValueChange = { industry = it }, label = { Text("Client Industry") }, singleLine = true)
-                    OutlinedTextField(value = problem, onValueChange = { problem = it }, label = { Text("Problem Statement*") }, maxLines = 2)
-                    OutlinedTextField(value = solution, onValueChange = { solution = it }, label = { Text("Solution Delivered*") }, maxLines = 2)
-                    OutlinedTextField(value = outcome, onValueChange = { outcome = it }, label = { Text("Measurable Outcome*") }, singleLine = true)
-                    OutlinedTextField(value = techString, onValueChange = { techString = it }, label = { Text("Technologies (comma separated)") }, singleLine = true)
-                    OutlinedTextField(value = duration, onValueChange = { duration = it }, label = { Text("Project Duration (e.g. 8 Weeks)") }, singleLine = true)
+                    VeriDealTextField(value = title, onValueChange = { title = it }, label = { Text("Project Title*") }, singleLine = true)
+                    VeriDealTextField(value = client, onValueChange = { client = it }, label = { Text("Client Name") }, singleLine = true)
+                    VeriDealTextField(value = industry, onValueChange = { industry = it }, label = { Text("Client Industry") }, singleLine = true)
+                    VeriDealTextField(value = problem, onValueChange = { problem = it }, label = { Text("Problem Statement*") }, maxLines = 2)
+                    VeriDealTextField(value = solution, onValueChange = { solution = it }, label = { Text("Solution Delivered*") }, maxLines = 2)
+                    VeriDealTextField(value = outcome, onValueChange = { outcome = it }, label = { Text("Measurable Outcome*") }, singleLine = true)
+                    VeriDealTextField(value = techString, onValueChange = { techString = it }, label = { Text("Technologies (comma separated)") }, singleLine = true)
+                    VeriDealTextField(value = duration, onValueChange = { duration = it }, label = { Text("Project Duration (e.g. 8 Weeks)") }, singleLine = true)
                 }
             },
             confirmButton = {
