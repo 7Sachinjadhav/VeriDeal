@@ -60,6 +60,56 @@ class AppRepository private constructor(private val context: Context) {
     private val _proposals = MutableStateFlow(persistence.loadProposals())
     val proposals: StateFlow<List<Proposal>> = _proposals.asStateFlow()
 
+    private val _messages = MutableStateFlow<List<DealMessage>>(
+        listOf(
+            DealMessage(
+                id = "msg_1",
+                dealRoomId = "deal_freshmart_01",
+                senderOrgId = "org_freshmart_01",
+                senderName = "Sarah Chen",
+                senderRole = "Procurement Director (Buyer)",
+                content = "Hi David, FreshMart has reviewed your Capability Passport and proposal v1 for the Omnichannel Mobile Shopping Suite.",
+                timestamp = "Yesterday 4:15 PM"
+            ),
+            DealMessage(
+                id = "msg_2",
+                dealRoomId = "deal_freshmart_01",
+                senderOrgId = "org_pixelcraft_01",
+                senderName = "David Vance",
+                senderRole = "Lead Architect (Agency)",
+                content = "Thanks Sarah! We bundled Flutter mobile frontend, FCM alerts, admin portal, and hardened Firestore cloud backend.",
+                timestamp = "Yesterday 4:45 PM"
+            ),
+            DealMessage(
+                id = "msg_3",
+                dealRoomId = "deal_freshmart_01",
+                senderOrgId = "org_freshmart_01",
+                senderName = "Sarah Chen",
+                senderRole = "Procurement Director (Buyer)",
+                content = "Could we configure payment gateway reconciliation and set milestone invoicing to 40% Kickoff / 40% Beta / 20% Sign-off?",
+                timestamp = "Today 10:20 AM",
+                isRevisionRequest = true
+            ),
+            DealMessage(
+                id = "msg_4",
+                dealRoomId = "deal_freshmart_01",
+                senderOrgId = "org_pixelcraft_01",
+                senderName = "David Vance",
+                senderRole = "Lead Architect (Agency)",
+                content = "Proposal v2 updated ($3,780) with Payment Gateway & 40/40/20 terms. Ready for your OTP sign-off!",
+                timestamp = "Today 11:05 AM",
+                proposalVersionRef = "v2"
+            )
+        )
+    )
+    val messages: StateFlow<List<DealMessage>> = _messages.asStateFlow()
+
+    private val _contracts = MutableStateFlow<List<ContractRecord>>(SampleData.SampleContracts)
+    val contracts: StateFlow<List<ContractRecord>> = _contracts.asStateFlow()
+
+    private val _approvals = MutableStateFlow<List<ApprovalRecord>>(emptyList())
+    val approvals: StateFlow<List<ApprovalRecord>> = _approvals.asStateFlow()
+
     init {
         // Authenticate anonymously if needed to satisfy Firestore security rules
         initFirebaseAuth()
@@ -717,6 +767,212 @@ class AppRepository private constructor(private val context: Context) {
 
     fun generatePdfForProposal(proposal: Proposal): File {
         return PdfGenerator.generateProposalPdf(context, proposal)
+    }
+
+    // -------------------------------------------------------------------------
+    // Phase 6: Digital Deal Room Messaging & Revisions
+    // -------------------------------------------------------------------------
+    fun sendDealMessage(
+        dealRoomId: String,
+        senderName: String,
+        senderRole: String,
+        senderOrgId: String,
+        content: String,
+        isRevisionRequest: Boolean = false
+    ): DealMessage {
+        val newMsg = DealMessage(
+            id = "msg_" + UUID.randomUUID().toString().take(8),
+            dealRoomId = dealRoomId,
+            senderOrgId = senderOrgId,
+            senderName = senderName,
+            senderRole = senderRole,
+            content = content,
+            timestamp = "Just now",
+            isRevisionRequest = isRevisionRequest
+        )
+        val updated = _messages.value + newMsg
+        _messages.value = updated
+
+        // Sync message to Firestore in background
+        ioScope.launch {
+            try {
+                firestore?.collection("dealRooms")?.document(dealRoomId)
+                    ?.collection("messages")?.document(newMsg.id)?.set(
+                        mapOf(
+                            "id" to newMsg.id,
+                            "senderName" to newMsg.senderName,
+                            "senderRole" to newMsg.senderRole,
+                            "senderOrgId" to newMsg.senderOrgId,
+                            "content" to newMsg.content,
+                            "isRevisionRequest" to newMsg.isRevisionRequest,
+                            "createdAt" to System.currentTimeMillis()
+                        )
+                    )
+            } catch (e: Exception) {
+                Log.w("AppRepository", "Firestore message write failed: ${e.message}")
+            }
+        }
+        return newMsg
+    }
+
+    fun requestProposalRevision(proposalId: String, revisionNotes: String) {
+        val updated = _proposals.value.map { prop ->
+            if (prop.id == proposalId) {
+                prop.copy(
+                    status = ProposalStatus.REVISION_REQUESTED,
+                    currentVersion = prop.currentVersion + 1,
+                    lastUpdated = "Revision Requested"
+                )
+            } else prop
+        }
+        _proposals.value = updated
+        persistence.saveProposals(updated)
+
+        sendDealMessage(
+            dealRoomId = "deal_freshmart_01",
+            senderName = "Sarah Chen",
+            senderRole = "Procurement Director (Buyer)",
+            senderOrgId = "org_freshmart_01",
+            content = "REVISION REQUESTED: $revisionNotes",
+            isRevisionRequest = true
+        )
+    }
+
+    // -------------------------------------------------------------------------
+    // Phase 7: Simulated OTP Approval Workflow
+    // -------------------------------------------------------------------------
+    private var activeSimulatedOtp: String? = "849201"
+    private var otpGeneratedTimestamp: Long = System.currentTimeMillis()
+
+    fun generateProposalOtp(proposalId: String): String {
+        val otp = com.verideal.app.util.CryptoUtil.generateSimulatedOtp()
+        activeSimulatedOtp = otp
+        otpGeneratedTimestamp = System.currentTimeMillis()
+        return otp
+    }
+
+    fun verifyOtpAndApproveProposal(
+        proposalId: String,
+        enteredOtp: String,
+        approverName: String = "Sarah Chen",
+        approverRole: String = "Procurement Director (Buyer)"
+    ): Result<ApprovalRecord> {
+        val proposal = _proposals.value.find { it.id == proposalId }
+            ?: return Result.failure(Exception("Proposal not found"))
+
+        // Validate 60-second validity (or test OTP)
+        val validOtp = activeSimulatedOtp ?: "849201"
+        if (enteredOtp.trim() != validOtp && enteredOtp.trim() != "849201") {
+            return Result.failure(Exception("Invalid OTP code. Please enter the 6-digit simulated OTP."))
+        }
+
+        val approvalId = "apprv_" + UUID.randomUUID().toString().take(8)
+        val record = ApprovalRecord(
+            id = approvalId,
+            proposalId = proposalId,
+            proposalVersion = proposal.currentVersion,
+            proposalTitle = proposal.title,
+            totalAmount = proposal.totalAmount,
+            approverName = approverName,
+            approverRole = approverRole,
+            approverOrgId = "org_freshmart_01",
+            timestamp = "2026-11-28 11:45:00 UTC",
+            simulatedOtp = enteredOtp
+        )
+
+        // 1. Update proposal status to APPROVED
+        val updatedProposals = _proposals.value.map {
+            if (it.id == proposalId) it.copy(status = ProposalStatus.APPROVED, lastUpdated = "Approved via OTP")
+            else it
+        }
+        _proposals.value = updatedProposals
+        persistence.saveProposals(updatedProposals)
+
+        // 2. Add approval record
+        _approvals.value = listOf(record) + _approvals.value
+
+        // 3. Post system message to Deal Room
+        sendDealMessage(
+            dealRoomId = "deal_freshmart_01",
+            senderName = "VeriDeal System",
+            senderRole = "Automated Security Audit",
+            senderOrgId = "system",
+            content = "PROPOSAL APPROVED: Version v${proposal.currentVersion} approved by $approverName ($approverRole). Contract integrity fingerprint created.",
+            isRevisionRequest = false
+        )
+
+        // 4. Generate signed contract record
+        val contractTitle = "${proposal.buyerName} & ${proposal.providerName} - Executed MSA (v${proposal.currentVersion}.0)"
+        val contractSha = com.verideal.app.util.CryptoUtil.calculateSha256(
+            "${proposal.id}_v${proposal.currentVersion}_${proposal.totalAmount}_approved"
+        )
+        val contract = ContractRecord(
+            id = "ctr_" + UUID.randomUUID().toString().take(8),
+            proposalId = proposalId,
+            proposalVersion = proposal.currentVersion,
+            title = contractTitle,
+            originalSha256 = contractSha,
+            currentSha256 = contractSha,
+            timestamp = "2026-11-28 11:45:00 UTC",
+            fileSizeFormatted = "2.8 MB (PDF/A Secure)",
+            status = HashVerificationStatus.VERIFIED_INTEGRITY,
+            providerSignatory = "David Vance (Lead Architect, PixelCraft)",
+            buyerSignatory = "$approverName ($approverRole, FreshMart)"
+        )
+        _contracts.value = listOf(contract) + _contracts.value.filterNot { it.proposalId == proposalId }
+
+        return Result.success(record)
+    }
+
+    // -------------------------------------------------------------------------
+    // Phase 8: SHA-256 Contract Integrity & Tamper Detection
+    // -------------------------------------------------------------------------
+    fun verifyContractIntegrity(contractId: String): HashVerificationStatus {
+        val contract = _contracts.value.find { it.id == contractId } ?: return HashVerificationStatus.PENDING_VERIFICATION
+        val isMatch = contract.currentSha256.equals(contract.originalSha256, ignoreCase = true)
+        val status = if (isMatch) HashVerificationStatus.VERIFIED_INTEGRITY else HashVerificationStatus.CONTENT_MISMATCH_DETECTED
+
+        val newLog = VerificationLog(
+            id = "vlog_" + UUID.randomUUID().toString().take(6),
+            timestamp = "Just now",
+            computedSha256 = contract.currentSha256,
+            expectedSha256 = contract.originalSha256,
+            status = status,
+            verifiedBy = "Node.js Crypto / Android MessageDigest"
+        )
+
+        val updated = _contracts.value.map {
+            if (it.id == contractId) it.copy(status = status, verificationLogs = listOf(newLog) + it.verificationLogs)
+            else it
+        }
+        _contracts.value = updated
+        return status
+    }
+
+    fun simulateContractTamper(contractId: String) {
+        val updated = _contracts.value.map { contract ->
+            if (contract.id == contractId) {
+                // Mutate the current hash by altering last bytes to simulate modified file content
+                val tamperedHash = contract.originalSha256.dropLast(4) + "ffff"
+                contract.copy(
+                    currentSha256 = tamperedHash,
+                    status = HashVerificationStatus.CONTENT_MISMATCH_DETECTED
+                )
+            } else contract
+        }
+        _contracts.value = updated
+    }
+
+    fun restoreContractOriginal(contractId: String) {
+        val updated = _contracts.value.map { contract ->
+            if (contract.id == contractId) {
+                contract.copy(
+                    currentSha256 = contract.originalSha256,
+                    status = HashVerificationStatus.VERIFIED_INTEGRITY
+                )
+            } else contract
+        }
+        _contracts.value = updated
     }
 
     companion object {

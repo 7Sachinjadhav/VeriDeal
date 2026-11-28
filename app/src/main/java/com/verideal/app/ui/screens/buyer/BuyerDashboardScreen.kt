@@ -1,8 +1,6 @@
 package com.verideal.app.ui.screens.buyer
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -10,14 +8,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.verideal.app.data.model.ProposalStatus
+import com.verideal.app.data.repository.AppRepository
 import com.verideal.app.data.sample.SampleData
 import com.verideal.app.navigation.NavRoute
 import com.verideal.app.ui.components.*
@@ -29,9 +30,17 @@ import java.util.Locale
 fun BuyerDashboardScreen(
     onNavigate: (String) -> Unit
 ) {
+    val context = LocalContext.current
+    val repository = remember { AppRepository.getInstance(context) }
     val currencyFormat = NumberFormat.getCurrencyInstance(Locale.US)
-    val proposal = SampleData.ActiveProposals.first()
-    val contract = SampleData.SampleContracts.first()
+
+    val proposals by repository.proposals.collectAsState()
+    val contracts by repository.contracts.collectAsState()
+
+    val proposal = proposals.firstOrNull { it.id == "prop_101" } ?: proposals.firstOrNull() ?: SampleData.ActiveProposals.first()
+    val contract = contracts.firstOrNull() ?: SampleData.SampleContracts.first()
+
+    val pendingApprovalCount = proposals.count { it.status == ProposalStatus.SUBMITTED || it.status == ProposalStatus.REVISION_REQUESTED }
 
     LazyColumn(
         modifier = Modifier
@@ -116,11 +125,11 @@ fun BuyerDashboardScreen(
                 ) {
                     VeriDealStatCard(
                         title = "Received Proposals",
-                        value = "2 Offers",
+                        value = "${proposals.size} Offers",
                         icon = Icons.Default.Inbox,
                         iconColor = PrimaryBlue,
                         iconBgColor = StatusInfoBg,
-                        trendText = "1 Revision v2",
+                        trendText = "v${proposal.currentVersion} in review",
                         trendColor = StatusWarning,
                         modifier = Modifier.weight(1f)
                     )
@@ -141,7 +150,7 @@ fun BuyerDashboardScreen(
                 ) {
                     VeriDealStatCard(
                         title = "Pending Approvals",
-                        value = "1 Ready",
+                        value = "$pendingApprovalCount Ready",
                         icon = Icons.Default.LockClock,
                         iconColor = StatusWarning,
                         iconBgColor = StatusWarningBg,
@@ -151,7 +160,7 @@ fun BuyerDashboardScreen(
                     )
                     VeriDealStatCard(
                         title = "Verified Contracts",
-                        value = "1 Secured",
+                        value = "${contracts.size} Secured",
                         icon = Icons.Default.Security,
                         iconColor = StatusSuccess,
                         iconBgColor = StatusSuccessBg,
@@ -250,7 +259,7 @@ fun BuyerDashboardScreen(
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "From: ${proposal.providerName} • Version v${proposal.currentVersion}",
+                            text = "From: ${proposal.providerName} • Version v${proposal.currentVersion}.0",
                             color = TextSecondary,
                             fontSize = 12.sp
                         )
@@ -299,7 +308,7 @@ fun BuyerDashboardScreen(
                 ) {
                     Column {
                         Text(
-                            text = "Revised Total (v2)",
+                            text = "Active Total (v${proposal.currentVersion})",
                             color = TextSecondary,
                             fontSize = 11.sp
                         )

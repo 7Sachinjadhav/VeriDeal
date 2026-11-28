@@ -17,13 +17,11 @@ import com.verideal.app.data.model.WorkspaceType
 import com.verideal.app.data.repository.AppRepository
 import com.verideal.app.ui.components.VeriDealBottomNavBar
 import com.verideal.app.ui.components.VeriDealTopAppBar
-import com.verideal.app.ui.screens.buyer.BuyerDashboardScreen
+import com.verideal.app.ui.screens.buyer.*
+import com.verideal.app.ui.screens.common.DigitalDealRoomScreen
 import com.verideal.app.ui.screens.common.PlaceholderTabScreen
 import com.verideal.app.ui.screens.provider.*
-import com.verideal.app.ui.viewmodel.CapabilityViewModel
-import com.verideal.app.ui.viewmodel.CaseStudiesViewModel
-import com.verideal.app.ui.viewmodel.ProposalBuilderViewModel
-import com.verideal.app.ui.viewmodel.ServiceBlocksViewModel
+import com.verideal.app.ui.viewmodel.*
 
 @Composable
 fun AppNavigation(
@@ -36,6 +34,9 @@ fun AppNavigation(
     val caseStudiesViewModel = remember { CaseStudiesViewModel(repository) }
     val serviceBlocksViewModel = remember { ServiceBlocksViewModel(repository) }
     val proposalBuilderViewModel = remember { ProposalBuilderViewModel(repository) }
+    val buyerDiscoveryViewModel = remember { BuyerDiscoveryViewModel(repository) }
+    val dealRoomViewModel = remember { DealRoomViewModel(repository) }
+    val contractVerificationViewModel = remember { ContractVerificationViewModel(repository) }
 
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -45,7 +46,7 @@ fun AppNavigation(
         NavRoute.BUYER_DASHBOARD
     }
 
-    // Determine if bottom bar should be visible (hidden inside Proposal Builder for focused creation flow)
+    // Determine if bottom bar should be visible (hidden inside full creation/detail flows)
     val showBottomBar = currentRoute != NavRoute.PROVIDER_PROPOSAL_BUILDER
 
     Scaffold(
@@ -54,7 +55,11 @@ fun AppNavigation(
                 currentRoute != NavRoute.PROVIDER_CASE_STUDIES &&
                 currentRoute != NavRoute.PROVIDER_SERVICE_BLOCKS &&
                 currentRoute != NavRoute.PROVIDER_PROPOSALS &&
-                currentRoute != NavRoute.PROVIDER_PROPOSAL_BUILDER) {
+                currentRoute != NavRoute.PROVIDER_PROPOSAL_BUILDER &&
+                currentRoute != NavRoute.PROVIDER_DEAL_ROOM &&
+                currentRoute != NavRoute.BUYER_DEAL_ROOM &&
+                currentRoute != NavRoute.BUYER_DISCOVER &&
+                currentRoute != NavRoute.BUYER_VERIFICATION) {
                 VeriDealTopAppBar(
                     currentWorkspace = workspaceState.currentWorkspace,
                     orgName = workspaceState.currentOrg.name,
@@ -154,33 +159,21 @@ fun AppNavigation(
                     )
                 }
 
+                // Phase 6: Digital Deal Room (Provider Mode)
                 composable(NavRoute.PROVIDER_DEAL_ROOM) {
-                    PlaceholderTabScreen(
-                        title = "Digital Deal Room",
-                        subtitle = "Real-time buyer/provider collaborative negotiation room",
-                        icon = Icons.Default.Forum,
-                        details = listOf(
-                            "Real-time synchronized message channel between PixelCraft and FreshMart",
-                            "Live side-by-side proposal version comparison (v1 vs v2 revision highlighting)",
-                            "Audit log of all negotiation comments, scope adjustments, and price changes",
-                            "Direct trigger for buyer approval workflow and simulated OTP sign-off"
-                        ),
-                        onBackToDashboard = { navController.navigate(NavRoute.PROVIDER_DASHBOARD) }
+                    DigitalDealRoomScreen(
+                        viewModel = dealRoomViewModel,
+                        onBack = { navController.navigate(NavRoute.PROVIDER_DASHBOARD) },
+                        currentWorkspace = WorkspaceType.PROVIDER,
+                        onNavigateToOtpApproval = { navController.navigate(NavRoute.BUYER_VERIFICATION) }
                     )
                 }
 
+                // Phase 8: Contract Vault (Provider Mode)
                 composable(NavRoute.PROVIDER_SETTINGS) {
-                    PlaceholderTabScreen(
-                        title = "Contract Vault & Security",
-                        subtitle = "SHA-256 cryptographic sign-offs & organization settings",
-                        icon = Icons.Default.Security,
-                        details = listOf(
-                            "Immutable contract file storage with SHA-256 hash fingerprints",
-                            "Audit trail of signatories, timestamps, and document verification history",
-                            "Tamper detection engine: re-hashing files to flag modified agreements",
-                            "Organization access control, member role permissions, and profile settings"
-                        ),
-                        onBackToDashboard = { navController.navigate(NavRoute.PROVIDER_DASHBOARD) }
+                    ContractVerificationScreen(
+                        viewModel = contractVerificationViewModel,
+                        onBack = { navController.navigate(NavRoute.PROVIDER_DASHBOARD) }
                     )
                 }
 
@@ -192,60 +185,42 @@ fun AppNavigation(
                         onNavigate = { route -> navController.navigate(route) }
                     )
                 }
+
+                // Phase 5: Agency Discovery & Intelligent Requirement Matcher
                 composable(NavRoute.BUYER_DISCOVER) {
-                    PlaceholderTabScreen(
-                        title = "Agency Discovery & AI Matching",
-                        subtitle = "Requirement matcher powered by deterministic matching & Gemini AI",
-                        icon = Icons.Default.Search,
-                        details = listOf(
-                            "Natural language RFP requirement input (e.g. Flutter, Payments, Push, Cloud)",
-                            "Deterministic capability matcher scoring agency technical skills and case studies",
-                            "Gemini AI recommendation engine identifying capability gaps and proposing service blocks",
-                            "Direct invite to shared Deal Room to request initial proposals"
-                        ),
-                        onBackToDashboard = { navController.navigate(NavRoute.BUYER_DASHBOARD) }
+                    BuyerDiscoveryScreen(
+                        viewModel = buyerDiscoveryViewModel,
+                        onBack = { navController.navigate(NavRoute.BUYER_DASHBOARD) },
+                        onOpenDealRoom = { navController.navigate(NavRoute.BUYER_DEAL_ROOM) },
+                        onInspectPassport = { navController.navigate(NavRoute.PROVIDER_CAPABILITIES) }
                     )
                 }
+
+                // Phase 5: Received Proposals Inbox
                 composable(NavRoute.BUYER_PROPOSALS) {
-                    PlaceholderTabScreen(
-                        title = "Received Proposals Inbox",
-                        subtitle = "Review incoming agency bids, price structures & revision history",
-                        icon = Icons.Default.Inbox,
-                        details = listOf(
-                            "Organized inbox of proposals from invited and matching agencies",
-                            "Detailed pricing breakdowns, milestone schedules, and legal terms",
-                            "One-click revision request workflow with specific feedback annotations",
-                            "Preparation for executive sign-off and simulated OTP authentication"
-                        ),
-                        onBackToDashboard = { navController.navigate(NavRoute.BUYER_DASHBOARD) }
+                    ProposalsListScreen(
+                        viewModel = proposalBuilderViewModel,
+                        onBack = { navController.navigate(NavRoute.BUYER_DASHBOARD) },
+                        onCreateNewProposal = { navController.navigate(NavRoute.PROVIDER_PROPOSAL_BUILDER) },
+                        onOpenDealRoom = { navController.navigate(NavRoute.BUYER_DEAL_ROOM) }
                     )
                 }
+
+                // Phase 6: Digital Deal Room (Buyer Mode)
                 composable(NavRoute.BUYER_DEAL_ROOM) {
-                    PlaceholderTabScreen(
-                        title = "Buyer Digital Deal Room",
-                        subtitle = "Collaborative review space with PixelCraft Studios",
-                        icon = Icons.Default.Forum,
-                        details = listOf(
-                            "Direct communication channel with agency project architects",
-                            "Side-by-side diff of proposed service block adjustments between v1 and v2",
-                            "Shared document viewer for project specifications and architecture diagrams",
-                            "Approval trigger with simulated short-lived OTP verification"
-                        ),
-                        onBackToDashboard = { navController.navigate(NavRoute.BUYER_DASHBOARD) }
+                    DigitalDealRoomScreen(
+                        viewModel = dealRoomViewModel,
+                        onBack = { navController.navigate(NavRoute.BUYER_DASHBOARD) },
+                        currentWorkspace = WorkspaceType.BUYER,
+                        onNavigateToOtpApproval = { navController.navigate(NavRoute.BUYER_VERIFICATION) }
                     )
                 }
+
+                // Phase 7 & 8: Simulated OTP Approval & SHA-256 Contract Verification (Buyer Mode)
                 composable(NavRoute.BUYER_VERIFICATION) {
-                    PlaceholderTabScreen(
-                        title = "Simulated OTP & Contract Integrity",
-                        subtitle = "Two-factor approval sign-off and SHA-256 integrity verification",
-                        icon = Icons.Default.Security,
-                        details = listOf(
-                            "Simulated OTP generator (clearly marked DEMO ONLY with 60s validity)",
-                            "Server-side hash validation and attempt-limiting security rules",
-                            "Automated SHA-256 contract fingerprinting upon successful approval",
-                            "Cryptographic file verification: detects any unauthorized edits to PDF contract"
-                        ),
-                        onBackToDashboard = { navController.navigate(NavRoute.BUYER_DASHBOARD) }
+                    ContractVerificationScreen(
+                        viewModel = contractVerificationViewModel,
+                        onBack = { navController.navigate(NavRoute.BUYER_DASHBOARD) }
                     )
                 }
             }
