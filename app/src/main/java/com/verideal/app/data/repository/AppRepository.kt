@@ -1,18 +1,45 @@
 package com.verideal.app.data.repository
 
 import android.content.Context
+import android.util.Log
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 import com.verideal.app.data.model.*
 import com.verideal.app.data.sample.SampleData
 import com.verideal.app.util.PdfGenerator
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import java.io.File
 import java.util.UUID
 
 class AppRepository private constructor(private val context: Context) {
 
     private val persistence = LocalPersistenceManager(context)
+    private val ioScope = CoroutineScope(Dispatchers.IO)
+
+    // Firebase instances (safely initialized)
+    private val firestore: FirebaseFirestore? by lazy {
+        try {
+            FirebaseFirestore.getInstance()
+        } catch (e: Exception) {
+            Log.w("AppRepository", "FirebaseFirestore not available: ${e.message}")
+            null
+        }
+    }
+
+    private val auth: FirebaseAuth? by lazy {
+        try {
+            FirebaseAuth.getInstance()
+        } catch (e: Exception) {
+            Log.w("AppRepository", "FirebaseAuth not available: ${e.message}")
+            null
+        }
+    }
 
     // Observable In-Memory State backed by Persistent Storage
     private val _organization = MutableStateFlow(persistence.loadOrganization())
@@ -32,6 +59,141 @@ class AppRepository private constructor(private val context: Context) {
 
     private val _proposals = MutableStateFlow(persistence.loadProposals())
     val proposals: StateFlow<List<Proposal>> = _proposals.asStateFlow()
+
+    init {
+        // Authenticate anonymously if needed to satisfy Firestore security rules
+        initFirebaseAuth()
+
+        // Attach real-time Firestore listeners
+        attachFirestoreRealtimeListeners()
+    }
+
+    private fun initFirebaseAuth() {
+        try {
+            if (auth?.currentUser == null) {
+                auth?.signInAnonymously()?.addOnSuccessListener {
+                    Log.d("AppRepository", "Firebase authenticated anonymously: ${it.user?.uid}")
+                }?.addOnFailureListener {
+                    Log.w("AppRepository", "Firebase auth failed: ${it.message}")
+                }
+            }
+        } catch (e: Exception) {
+            Log.w("AppRepository", "Auth exception: ${e.message}")
+        }
+    }
+
+    private fun attachFirestoreRealtimeListeners() {
+        val db = firestore ?: return
+        val orgId = _organization.value.id
+
+        try {
+            // 1. Organization Listener
+            db.collection("organizations").document(orgId)
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        Log.w("AppRepository", "Org listener error: ${error.message}")
+                        return@addSnapshotListener
+                    }
+                    if (snapshot != null && snapshot.exists()) {
+                        val name = snapshot.getString("name") ?: _organization.value.name
+                        val tagline = snapshot.getString("tagline") ?: _organization.value.tagline
+                        val desc = snapshot.getString("description") ?: _organization.value.description
+                        val updated = _organization.value.copy(name = name, tagline = tagline, description = desc)
+                        _organization.value = updated
+                        persistence.saveOrganization(updated)
+                    }
+                }
+
+            // 2. Capabilities Listener
+            db.collection("organizations").document(orgId).collection("capabilities")
+                .addSnapshotListener { snapshots, error ->
+                    if (error != null) return@addSnapshotListener
+                    if (snapshots != null && !snapshots.isEmpty) {
+                        val remoteSkills = snapshots.documents.mapNotNull { doc ->
+                            try {
+                                val name = doc.getString("name") ?: return@mapNotNull null
+                                val category = doc.getString("category") ?: "General"
+                                val description = doc.getString("description") ?: ""
+                                val profStr = doc.getString("proficiency") ?: "EXPERT"
+                                val proficiency = try { ProficiencyLevel.valueOf(profStr) } catch (e: Exception) { ProficiencyLevel.EXPERT }
+                                val yearsExp = doc.getLong("yearsExperience")?.toInt() ?: 3
+                                val statusStr = doc.getString("status") ?: "SELF_DECLARED"
+                                val status = try { VerificationStatus.valueOf(statusStr) } catch (e: Exception) { VerificationStatus.SELF_DECLARED }
+                                val evidenceCount = doc.getLong("evidenceDocumentCount")?.toInt() ?: 0
+
+                                SkillItem(
+                                    id = doc.id,
+                                    name = name,
+                                    category = category,
+                                    description = description,
+                                    proficiency = proficiency,
+                                    proficiencyPercent = when (proficiency) {
+                                        ProficiencyLevel.EXPERT -> 95
+                                        ProficiencyLevel.ADVANCED -> 85
+                                        ProficiencyLevel.INTERMEDIATE -> 70
+                                        ProficiencyLevel.BEGINNER -> 50
+                                    },
+                                    yearsExperience = yearsExp,
+                                    status = status,
+                                    evidenceDocumentCount = evidenceCount
+                                )
+                            } catch (e: Exception) {
+                                null
+                            }
+                        }
+                        if (remoteSkills.isNotEmpty()) {
+                            _skills.value = remoteSkills
+                            persistence.saveSkills(remoteSkills)
+                        }
+                    }
+                }
+
+            // 3. Proposals Listener (Real-time updates between Buyer and Provider)
+            db.collection("proposals")
+                .addSnapshotListener { snapshots, error ->
+                    if (error != null) return@addSnapshotListener
+                    if (snapshots != null && !snapshots.isEmpty) {
+                        val remoteProposals = snapshots.documents.mapNotNull { doc ->
+                            try {
+                                val title = doc.getString("title") ?: return@mapNotNull null
+                                val providerName = doc.getString("providerName") ?: "PixelCraft Studios"
+                                val buyerName = doc.getString("buyerName") ?: "FreshMart Global"
+                                val statusStr = doc.getString("status") ?: "SUBMITTED"
+                                val status = try { ProposalStatus.valueOf(statusStr) } catch (e: Exception) { ProposalStatus.SUBMITTED }
+                                val subtotal = doc.getDouble("subtotal") ?: 0.0
+                                val total = doc.getDouble("totalAmount") ?: 0.0
+                                val version = doc.getLong("currentVersion")?.toInt() ?: 1
+
+                                Proposal(
+                                    id = doc.id,
+                                    title = title,
+                                    providerOrgId = doc.getString("providerOrgId") ?: orgId,
+                                    providerName = providerName,
+                                    buyerOrgId = doc.getString("buyerOrgId") ?: "org_freshmart_01",
+                                    buyerName = buyerName,
+                                    currentVersion = version,
+                                    status = status,
+                                    subtotal = subtotal,
+                                    totalAmount = total,
+                                    scopeSummary = doc.getString("scopeSummary") ?: "",
+                                    lastUpdated = "Live Cloud Sync"
+                                )
+                            } catch (e: Exception) {
+                                null
+                            }
+                        }
+                        if (remoteProposals.isNotEmpty()) {
+                            // Merge remote proposals with existing local list
+                            val merged = (remoteProposals + _proposals.value).distinctBy { it.id }
+                            _proposals.value = merged
+                            persistence.saveProposals(merged)
+                        }
+                    }
+                }
+        } catch (e: Exception) {
+            Log.w("AppRepository", "Error setting up Firestore listeners: ${e.message}")
+        }
+    }
 
     // -------------------------------------------------------------------------
     // Phase 2: Organization Profile & Capability Passport
@@ -64,6 +226,29 @@ class AppRepository private constructor(private val context: Context) {
         )
         _organization.value = updated
         persistence.saveOrganization(updated)
+
+        // Sync to Cloud Firestore in background
+        ioScope.launch {
+            try {
+                firestore?.collection("organizations")?.document(updated.id)?.set(
+                    mapOf(
+                        "name" to updated.name,
+                        "tagline" to updated.tagline,
+                        "description" to updated.description,
+                        "industry" to updated.industry,
+                        "size" to updated.size,
+                        "location" to updated.location,
+                        "website" to updated.website,
+                        "contactEmail" to updated.contactEmail,
+                        "contactPhone" to updated.contactPhone,
+                        "trustScore" to updated.trustScore
+                    ),
+                    SetOptions.merge()
+                )
+            } catch (e: Exception) {
+                Log.w("AppRepository", "Firestore write failed: ${e.message}")
+            }
+        }
     }
 
     fun addSkill(
@@ -96,6 +281,27 @@ class AppRepository private constructor(private val context: Context) {
         val updated = _skills.value + newSkill
         _skills.value = updated
         persistence.saveSkills(updated)
+
+        // Sync to Cloud Firestore
+        ioScope.launch {
+            try {
+                firestore?.collection("organizations")?.document(_organization.value.id)
+                    ?.collection("capabilities")?.document(newSkill.id)?.set(
+                        mapOf(
+                            "name" to newSkill.name,
+                            "category" to newSkill.category,
+                            "description" to newSkill.description,
+                            "proficiency" to newSkill.proficiency.name,
+                            "yearsExperience" to newSkill.yearsExperience,
+                            "status" to newSkill.status.name,
+                            "evidenceDocumentCount" to newSkill.evidenceDocumentCount
+                        )
+                    )
+            } catch (e: Exception) {
+                Log.w("AppRepository", "Firestore capability write failed: ${e.message}")
+            }
+        }
+
         return newSkill
     }
 
@@ -103,12 +309,41 @@ class AppRepository private constructor(private val context: Context) {
         val updated = _skills.value.map { if (it.id == skill.id) skill else it }
         _skills.value = updated
         persistence.saveSkills(updated)
+
+        ioScope.launch {
+            try {
+                firestore?.collection("organizations")?.document(_organization.value.id)
+                    ?.collection("capabilities")?.document(skill.id)?.set(
+                        mapOf(
+                            "name" to skill.name,
+                            "category" to skill.category,
+                            "description" to skill.description,
+                            "proficiency" to skill.proficiency.name,
+                            "yearsExperience" to skill.yearsExperience,
+                            "status" to skill.status.name,
+                            "evidenceDocumentCount" to skill.evidenceDocumentCount
+                        ),
+                        SetOptions.merge()
+                    )
+            } catch (e: Exception) {
+                Log.w("AppRepository", "Firestore capability update failed: ${e.message}")
+            }
+        }
     }
 
     fun deleteSkill(skillId: String) {
         val updated = _skills.value.filterNot { it.id == skillId }
         _skills.value = updated
         persistence.saveSkills(updated)
+
+        ioScope.launch {
+            try {
+                firestore?.collection("organizations")?.document(_organization.value.id)
+                    ?.collection("capabilities")?.document(skillId)?.delete()
+            } catch (e: Exception) {
+                Log.w("AppRepository", "Firestore capability delete failed: ${e.message}")
+            }
+        }
     }
 
     fun addCertification(
@@ -133,6 +368,25 @@ class AppRepository private constructor(private val context: Context) {
         val updated = _certifications.value + newCert
         _certifications.value = updated
         persistence.saveCertifications(updated)
+
+        ioScope.launch {
+            try {
+                firestore?.collection("organizations")?.document(_organization.value.id)
+                    ?.collection("certifications")?.document(newCert.id)?.set(
+                        mapOf(
+                            "title" to newCert.title,
+                            "issuer" to newCert.issuer,
+                            "issueYear" to newCert.issueYear,
+                            "expirationDate" to newCert.expirationDate,
+                            "credentialId" to newCert.credentialId,
+                            "status" to newCert.status.name
+                        )
+                    )
+            } catch (e: Exception) {
+                Log.w("AppRepository", "Firestore cert write failed: ${e.message}")
+            }
+        }
+
         return newCert
     }
 
@@ -146,6 +400,15 @@ class AppRepository private constructor(private val context: Context) {
         val updated = _certifications.value.filterNot { it.id == certId }
         _certifications.value = updated
         persistence.saveCertifications(updated)
+
+        ioScope.launch {
+            try {
+                firestore?.collection("organizations")?.document(_organization.value.id)
+                    ?.collection("certifications")?.document(certId)?.delete()
+            } catch (e: Exception) {
+                Log.w("AppRepository", "Firestore cert delete failed: ${e.message}")
+            }
+        }
     }
 
     // -------------------------------------------------------------------------
@@ -183,6 +446,28 @@ class AppRepository private constructor(private val context: Context) {
         val updated = _caseStudies.value + newCase
         _caseStudies.value = updated
         persistence.saveCaseStudies(updated)
+
+        ioScope.launch {
+            try {
+                firestore?.collection("organizations")?.document(_organization.value.id)
+                    ?.collection("caseStudies")?.document(newCase.id)?.set(
+                        mapOf(
+                            "title" to newCase.title,
+                            "clientName" to newCase.clientName,
+                            "clientIndustry" to newCase.clientIndustry,
+                            "problemStatement" to newCase.problemStatement,
+                            "solutionDelivered" to newCase.solutionDelivered,
+                            "technologies" to newCase.technologies,
+                            "duration" to newCase.duration,
+                            "measurableOutcome" to newCase.measurableOutcome,
+                            "isPublic" to newCase.isPublic
+                        )
+                    )
+            } catch (e: Exception) {
+                Log.w("AppRepository", "Firestore case study write failed: ${e.message}")
+            }
+        }
+
         return newCase
     }
 
@@ -196,6 +481,15 @@ class AppRepository private constructor(private val context: Context) {
         val updated = _caseStudies.value.filterNot { it.id == caseId }
         _caseStudies.value = updated
         persistence.saveCaseStudies(updated)
+
+        ioScope.launch {
+            try {
+                firestore?.collection("organizations")?.document(_organization.value.id)
+                    ?.collection("caseStudies")?.document(caseId)?.delete()
+            } catch (e: Exception) {
+                Log.w("AppRepository", "Firestore case study delete failed: ${e.message}")
+            }
+        }
     }
 
     fun addServiceBlock(
@@ -228,6 +522,28 @@ class AppRepository private constructor(private val context: Context) {
         val updated = _serviceBlocks.value + newBlock
         _serviceBlocks.value = updated
         persistence.saveServiceBlocks(updated)
+
+        ioScope.launch {
+            try {
+                firestore?.collection("organizations")?.document(_organization.value.id)
+                    ?.collection("serviceBlocks")?.document(newBlock.id)?.set(
+                        mapOf(
+                            "name" to newBlock.name,
+                            "category" to newBlock.category,
+                            "description" to newBlock.description,
+                            "price" to newBlock.price,
+                            "currency" to newBlock.currency,
+                            "pricingUnit" to newBlock.pricingUnit,
+                            "durationDays" to newBlock.durationDays,
+                            "deliverables" to newBlock.deliverables,
+                            "isActive" to newBlock.isActive
+                        )
+                    )
+            } catch (e: Exception) {
+                Log.w("AppRepository", "Firestore service block write failed: ${e.message}")
+            }
+        }
+
         return newBlock
     }
 
@@ -243,12 +559,31 @@ class AppRepository private constructor(private val context: Context) {
         }
         _serviceBlocks.value = updated
         persistence.saveServiceBlocks(updated)
+
+        ioScope.launch {
+            val block = updated.find { it.id == blockId } ?: return@launch
+            try {
+                firestore?.collection("organizations")?.document(_organization.value.id)
+                    ?.collection("serviceBlocks")?.document(blockId)?.update("isActive", block.isActive)
+            } catch (e: Exception) {
+                Log.w("AppRepository", "Firestore service block toggle failed: ${e.message}")
+            }
+        }
     }
 
     fun deleteServiceBlock(blockId: String) {
         val updated = _serviceBlocks.value.filterNot { it.id == blockId }
         _serviceBlocks.value = updated
         persistence.saveServiceBlocks(updated)
+
+        ioScope.launch {
+            try {
+                firestore?.collection("organizations")?.document(_organization.value.id)
+                    ?.collection("serviceBlocks")?.document(blockId)?.delete()
+            } catch (e: Exception) {
+                Log.w("AppRepository", "Firestore service block delete failed: ${e.message}")
+            }
+        }
     }
 
     // -------------------------------------------------------------------------
@@ -328,6 +663,55 @@ class AppRepository private constructor(private val context: Context) {
         val updated = listOf(newProposal) + _proposals.value
         _proposals.value = updated
         persistence.saveProposals(updated)
+
+        // Sync proposal and immutable version 1 to Cloud Firestore
+        ioScope.launch {
+            try {
+                val db = firestore ?: return@launch
+                val propDoc = db.collection("proposals").document(proposalId)
+
+                // 1. Write parent proposal
+                propDoc.set(
+                    mapOf(
+                        "proposalId" to proposalId,
+                        "title" to newProposal.title,
+                        "providerOrgId" to newProposal.providerOrgId,
+                        "providerName" to newProposal.providerName,
+                        "buyerOrgId" to newProposal.buyerOrgId,
+                        "buyerName" to newProposal.buyerName,
+                        "projectCategory" to newProposal.projectCategory,
+                        "currency" to newProposal.currency,
+                        "subtotal" to newProposal.subtotal,
+                        "discount" to newProposal.discountPercent,
+                        "tax" to newProposal.taxPercent,
+                        "totalAmount" to newProposal.totalAmount,
+                        "status" to newProposal.status.name,
+                        "currentVersion" to 1,
+                        "scopeSummary" to newProposal.scopeSummary,
+                        "createdAt" to System.currentTimeMillis()
+                    )
+                )
+
+                // 2. Write immutable version 1 subcollection document
+                propDoc.collection("versions").document("v1").set(
+                    mapOf(
+                        "versionNumber" to 1,
+                        "subtotal" to initialVersion.subtotal,
+                        "discount" to initialVersion.discountPercent,
+                        "tax" to initialVersion.taxPercent,
+                        "totalAmount" to initialVersion.totalAmount,
+                        "createdBy" to initialVersion.createdBy,
+                        "createdAt" to initialVersion.createdAt,
+                        "status" to initialVersion.status.name
+                    )
+                )
+
+                Log.d("AppRepository", "Proposal and Version 1 successfully synced to Cloud Firestore!")
+            } catch (e: Exception) {
+                Log.w("AppRepository", "Firestore proposal write failed: ${e.message}")
+            }
+        }
+
         return newProposal
     }
 

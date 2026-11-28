@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1011311100707",
+    "project_id": "historia-b7ca7",
+    "storage_bucket": "historia-b7ca7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1011311100707:android:9ee643d1343b40d5a9c296",
+        "android_client_info": {
+          "package_name": "com.verideal.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBoq6BGiLlipzZ4yI2kHdJDIlKhIlk9CLQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
