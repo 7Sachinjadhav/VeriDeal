@@ -1,0 +1,17 @@
+package com.verideal.app.navigation
+
+object NavRoute {
+    // Provider Routes
+    const val PROVIDER_DASHBOARD = "provider_dashboard"
+    const val PROVIDER_CAPABILITIES = "provider_capabilities"
+    const val PROVIDER_PROPOSALS = "provider_proposals"
+    const val PROVIDER_DEAL_ROOM = "provider_deal_room"
+    const val PROVIDER_SETTINGS = "provider_settings"
+
+    // Buyer Routes
+    const val BUYER_DASHBOARD = "buyer_dashboard"
+    const val BUYER_DISCOVER = "buyer_discover"
+    const val BUYER_PROPOSALS = "buyer_proposals"
+    const val BUYER_DEAL_ROOM = "buyer_deal_room"
+    const val BUYER_VERIFICATION = "buyer_verification"
+}

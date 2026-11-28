@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- VeriDeal V + Shield Stylized Icon -->
+    <path
+        android:fillColor="#2457A6"
+        android:pathData="M54,20 L84,32 L84,56 C84,72.5 71.2,87.8 54,92 C36.8,87.8 24,72.5 24,56 L24,32 Z" />
+    <path
+        android:fillColor="#0F766E"
+        android:pathData="M54,26 L78,36 L78,56 C78,69.5 67.8,82 54,85.5 C40.2,82 30,69.5 30,56 L30,36 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M50,67 L39,56 L43.2,51.8 L50,58.6 L64.8,43.8 L69,48 Z" />
+</vector>

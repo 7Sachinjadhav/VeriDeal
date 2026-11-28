@@ -1,0 +1,395 @@
+package com.verideal.app.ui.screens.buyer
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.verideal.app.data.sample.SampleData
+import com.verideal.app.navigation.NavRoute
+import com.verideal.app.ui.components.*
+import com.verideal.app.ui.theme.*
+import java.text.NumberFormat
+import java.util.Locale
+
+@Composable
+fun BuyerDashboardScreen(
+    onNavigate: (String) -> Unit
+) {
+    val currencyFormat = NumberFormat.getCurrencyInstance(Locale.US)
+    val proposal = SampleData.ActiveProposals.first()
+    val contract = SampleData.SampleContracts.first()
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(BackgroundLight),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // 1. Buyer Procurement Header Card
+        item {
+            VeriDealCard(
+                backgroundColor = PrimaryNavyDark,
+                borderColor = Color(0xFF1E293B)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "FreshMart Global",
+                                color = Color.White,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(PrimaryBlue)
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = "BUYER",
+                                    color = Color.White,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Buyer Workspace • Enterprise Procurement Portal",
+                            color = TextSecondaryDark,
+                            fontSize = 12.sp
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "Active RFP: Omnichannel Grocery Shopping App",
+                            color = SecondaryTealLight,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF1E293B)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ShoppingCart,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        // 2. Buyer Procurement KPI Grid (2x2)
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    VeriDealStatCard(
+                        title = "Received Proposals",
+                        value = "2 Offers",
+                        icon = Icons.Default.Inbox,
+                        iconColor = PrimaryBlue,
+                        iconBgColor = StatusInfoBg,
+                        trendText = "1 Revision v2",
+                        trendColor = StatusWarning,
+                        modifier = Modifier.weight(1f)
+                    )
+                    VeriDealStatCard(
+                        title = "Active Deal Rooms",
+                        value = "1 Room",
+                        icon = Icons.Default.Forum,
+                        iconColor = SecondaryTeal,
+                        iconBgColor = StatusTealBg,
+                        trendText = "PixelCraft Active",
+                        trendColor = SecondaryTeal,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    VeriDealStatCard(
+                        title = "Pending Approvals",
+                        value = "1 Ready",
+                        icon = Icons.Default.LockClock,
+                        iconColor = StatusWarning,
+                        iconBgColor = StatusWarningBg,
+                        trendText = "Requires OTP Sign",
+                        trendColor = StatusWarning,
+                        modifier = Modifier.weight(1f)
+                    )
+                    VeriDealStatCard(
+                        title = "Verified Contracts",
+                        value = "1 Secured",
+                        icon = Icons.Default.Security,
+                        iconColor = StatusSuccess,
+                        iconBgColor = StatusSuccessBg,
+                        trendText = "SHA-256 Validated",
+                        trendColor = StatusSuccess,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
+        // 3. Intelligent Requirement Matcher Banner (Hackfest Key Feature)
+        item {
+            VeriDealCard(
+                borderColor = PrimaryBlueLight,
+                backgroundColor = StatusInfoBg
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(PrimaryNavy),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AutoAwesome,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Intelligent Requirement Matching",
+                            color = PrimaryNavy,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Target: Flutter mobile app, FCM push notifications, Cloud backend",
+                            color = TextSecondary,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Top Match: PixelCraft Studios (96% Match)",
+                        color = StatusSuccess,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    VeriDealPrimaryButton(
+                        onClick = { onNavigate(NavRoute.BUYER_DISCOVER) },
+                        modifier = Modifier.height(34.dp)
+                    ) {
+                        Text("Compare Agencies", fontSize = 11.sp)
+                    }
+                }
+            }
+        }
+
+        // 4. In-Review Proposal with Revision Details
+        item {
+            VeriDealSectionHeader(
+                title = "Proposals Under Review",
+                subtitle = "Review capability breakdown, pricing, and revision history",
+                actionText = "View Inbox",
+                onActionClick = { onNavigate(NavRoute.BUYER_PROPOSALS) }
+            )
+        }
+
+        item {
+            VeriDealCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = proposal.title,
+                            color = TextPrimary,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "From: ${proposal.providerName} • Version v${proposal.currentVersion}",
+                            color = TextSecondary,
+                            fontSize = 12.sp
+                        )
+                    }
+                    ProposalStatusBadge(status = proposal.status)
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Breakdown list of items
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(SurfaceVariantLight)
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    proposal.items.forEach { item ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "• ${item.title}",
+                                color = TextPrimary,
+                                fontSize = 12.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = currencyFormat.format(item.totalPrice),
+                                color = TextSecondary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            text = "Revised Total (v2)",
+                            color = TextSecondary,
+                            fontSize = 11.sp
+                        )
+                        Text(
+                            text = currencyFormat.format(proposal.totalAmount),
+                            color = PrimaryNavy,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        VeriDealOutlinedButton(
+                            onClick = { onNavigate(NavRoute.BUYER_DEAL_ROOM) },
+                            modifier = Modifier.height(36.dp)
+                        ) {
+                            Text("Deal Room", fontSize = 11.sp)
+                        }
+                        VeriDealSecondaryButton(
+                            onClick = { onNavigate(NavRoute.BUYER_VERIFICATION) },
+                            modifier = Modifier.height(36.dp)
+                        ) {
+                            Text("Approve (OTP)", fontSize = 11.sp)
+                        }
+                    }
+                }
+            }
+        }
+
+        // 5. Contract Integrity & SHA-256 Fingerprint Widget
+        item {
+            VeriDealSectionHeader(
+                title = "Contract Vault & SHA-256 Sign-off",
+                subtitle = "Cryptographic integrity check for signed agreements",
+                actionText = "Verify Files",
+                onActionClick = { onNavigate(NavRoute.BUYER_VERIFICATION) }
+            )
+        }
+
+        item {
+            VeriDealCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = contract.title,
+                            color = TextPrimary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "${contract.fileSizeFormatted} • ${contract.timestamp}",
+                            color = TextSecondary,
+                            fontSize = 11.sp
+                        )
+                    }
+                    ContractHashBadge(status = contract.status)
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Cryptographic hash preview
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color(0xFF0F172A))
+                        .padding(8.dp)
+                ) {
+                    Column {
+                        Text(
+                            text = "SHA-256 FINGERPRINT",
+                            color = SecondaryTealLight,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = contract.originalSha256,
+                            color = Color(0xFFCBD5E1),
+                            fontSize = 10.sp,
+                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
