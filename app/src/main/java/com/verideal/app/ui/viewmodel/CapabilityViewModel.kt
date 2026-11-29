@@ -84,7 +84,8 @@ class CapabilityViewModel(private val repository: AppRepository) : ViewModel() {
         proficiency: ProficiencyLevel,
         yearsExperience: Int,
         status: VerificationStatus,
-        evidenceCount: Int = 0
+        evidenceCount: Int = 0,
+        proofDriveLink: String = ""
     ) {
         if (id == null) {
             repository.addSkill(
@@ -94,7 +95,8 @@ class CapabilityViewModel(private val repository: AppRepository) : ViewModel() {
                 proficiency = proficiency,
                 yearsExperience = yearsExperience,
                 status = status,
-                evidenceCount = evidenceCount
+                evidenceCount = evidenceCount,
+                proofDriveLink = proofDriveLink
             )
         } else {
             val existing = skills.value.find { it.id == id }
@@ -105,8 +107,9 @@ class CapabilityViewModel(private val repository: AppRepository) : ViewModel() {
                     description = description,
                     proficiency = proficiency,
                     yearsExperience = yearsExperience,
-                    status = status,
-                    evidenceDocumentCount = if (status == VerificationStatus.SELF_DECLARED) 0 else evidenceCount.coerceAtLeast(1)
+                    status = if (proofDriveLink.isNotBlank() && status == VerificationStatus.SELF_DECLARED) VerificationStatus.EVIDENCE_BACKED else status,
+                    evidenceDocumentCount = if (status == VerificationStatus.SELF_DECLARED && proofDriveLink.isBlank()) 0 else evidenceCount.coerceAtLeast(1),
+                    proofDriveLink = proofDriveLink
                 )
                 repository.updateSkill(updated)
             }
@@ -127,7 +130,8 @@ class CapabilityViewModel(private val repository: AppRepository) : ViewModel() {
         expirationDate: String,
         credentialId: String,
         credentialUrl: String,
-        status: VerificationStatus
+        status: VerificationStatus,
+        proofDriveLink: String = ""
     ) {
         if (id == null) {
             repository.addCertification(
@@ -137,7 +141,8 @@ class CapabilityViewModel(private val repository: AppRepository) : ViewModel() {
                 expirationDate = expirationDate,
                 credentialId = credentialId,
                 credentialUrl = credentialUrl,
-                status = status
+                status = status,
+                proofDriveLink = proofDriveLink
             )
         } else {
             val existing = certifications.value.find { it.id == id }
@@ -149,7 +154,9 @@ class CapabilityViewModel(private val repository: AppRepository) : ViewModel() {
                     expirationDate = expirationDate,
                     credentialId = credentialId,
                     credentialUrl = credentialUrl,
-                    status = status
+                    certificateDocUrl = proofDriveLink.ifBlank { credentialUrl },
+                    proofDriveLink = proofDriveLink,
+                    status = if (proofDriveLink.isNotBlank() && status == VerificationStatus.SELF_DECLARED) VerificationStatus.EVIDENCE_BACKED else status
                 )
                 repository.updateCertification(updated)
             }

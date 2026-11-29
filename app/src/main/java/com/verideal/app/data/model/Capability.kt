@@ -24,7 +24,8 @@ data class SkillItem(
     val status: VerificationStatus = VerificationStatus.SELF_DECLARED,
     val evidenceDocumentCount: Int = 0,
     val evidenceReferences: List<String> = emptyList(),
-    val supportingCaseStudies: List<String> = emptyList()
+    val supportingCaseStudies: List<String> = emptyList(),
+    val proofDriveLink: String = ""
 )
 
 data class CertificationItem(
@@ -36,6 +37,7 @@ data class CertificationItem(
     val credentialId: String,
     val credentialUrl: String = "",
     val certificateDocUrl: String = "",
+    val proofDriveLink: String = "",
     val status: VerificationStatus = VerificationStatus.SELF_DECLARED
 )
 

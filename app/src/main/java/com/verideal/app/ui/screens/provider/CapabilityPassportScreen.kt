@@ -1,5 +1,8 @@
 package com.verideal.app.ui.screens.provider
 
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -33,6 +37,7 @@ fun CapabilityPassportScreen(
     onBack: () -> Unit,
     onNavigateToCaseStudies: () -> Unit = {}
 ) {
+    val context = LocalContext.current
     val org by viewModel.organization.collectAsState()
     val certs by viewModel.certifications.collectAsState()
     val filteredSkills by viewModel.filteredSkills.collectAsState(initial = emptyList())
@@ -370,6 +375,37 @@ fun CapabilityPassportScreen(
                         )
                     }
 
+                    if (skill.proofDriveLink.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color(0xFFEFF6FF))
+                                .clickable {
+                                    try {
+                                        val url = if (skill.proofDriveLink.startsWith("http")) skill.proofDriveLink else "https://" + skill.proofDriveLink
+                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                        context.startActivity(intent)
+                                    } catch (e: Exception) {
+                                        Toast.makeText(context, "Cannot open drive link: ${e.message}", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.CloudQueue, contentDescription = null, tint = PrimaryBlue, modifier = Modifier.size(13.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "Drive Proof Link Attached",
+                                color = PrimaryBlue,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Icon(Icons.Default.OpenInNew, contentDescription = null, tint = PrimaryBlue, modifier = Modifier.size(11.dp))
+                        }
+                    }
+
                     Spacer(modifier = Modifier.height(8.dp))
 
                     // Evidence Attachment Details
@@ -483,6 +519,38 @@ fun CapabilityPassportScreen(
                                 fontSize = 11.sp,
                                 fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
                             )
+
+                            val proofLink = cert.proofDriveLink.ifBlank { cert.certificateDocUrl }
+                            if (proofLink.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(Color(0xFFEFF6FF))
+                                        .clickable {
+                                            try {
+                                                val url = if (proofLink.startsWith("http")) proofLink else "https://" + proofLink
+                                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                                context.startActivity(intent)
+                                            } catch (e: Exception) {
+                                                Toast.makeText(context, "Cannot open drive link: ${e.message}", Toast.LENGTH_SHORT).show()
+                                            }
+                                        }
+                                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Default.CloudQueue, contentDescription = null, tint = PrimaryBlue, modifier = Modifier.size(13.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "Certificate Drive Link Attached",
+                                        color = PrimaryBlue,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Icon(Icons.Default.OpenInNew, contentDescription = null, tint = PrimaryBlue, modifier = Modifier.size(11.dp))
+                                }
+                            }
                         }
                         VerificationStatusBadge(status = cert.status)
                     }
@@ -587,6 +655,7 @@ fun CapabilityPassportScreen(
         var yearsExp by remember { mutableStateOf(editing?.yearsExperience?.toString() ?: "4") }
         var status by remember { mutableStateOf(editing?.status ?: VerificationStatus.EVIDENCE_BACKED) }
         var evidenceCount by remember { mutableStateOf(editing?.evidenceDocumentCount?.toString() ?: "2") }
+        var proofDriveLink by remember { mutableStateOf(editing?.proofDriveLink ?: "") }
 
         AlertDialog(
             onDismissRequest = { viewModel.showAddSkillDialog.value = false },
@@ -651,6 +720,22 @@ fun CapabilityPassportScreen(
                             singleLine = true
                         )
                     }
+
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text("Certificate / Skills Proof (Google Drive Link):", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = PrimaryNavy)
+                    VeriDealTextField(
+                        value = proofDriveLink,
+                        onValueChange = { proofDriveLink = it },
+                        label = { Text("Google Drive / Proof Document URL") },
+                        placeholder = { Text("https://drive.google.com/file/d/...") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        text = "Paste a shareable Google Drive link of your certificate, audit report, or skill credential as proof.",
+                        fontSize = 10.sp,
+                        color = TextSecondary
+                    )
                 }
             },
             confirmButton = {
@@ -664,8 +749,9 @@ fun CapabilityPassportScreen(
                                 description = description,
                                 proficiency = proficiency,
                                 yearsExperience = yearsExp.toIntOrNull() ?: 3,
-                                status = status,
-                                evidenceCount = if (status == VerificationStatus.SELF_DECLARED) 0 else (evidenceCount.toIntOrNull() ?: 1)
+                                status = if (proofDriveLink.isNotBlank() && status == VerificationStatus.SELF_DECLARED) VerificationStatus.EVIDENCE_BACKED else status,
+                                evidenceCount = if (status == VerificationStatus.SELF_DECLARED && proofDriveLink.isBlank()) 0 else (evidenceCount.toIntOrNull() ?: 1),
+                                proofDriveLink = proofDriveLink
                             )
                         }
                     }
@@ -690,6 +776,7 @@ fun CapabilityPassportScreen(
         var expiry by remember { mutableStateOf(editingCert?.expirationDate ?: "2027") }
         var credId by remember { mutableStateOf(editingCert?.credentialId ?: "") }
         var credUrl by remember { mutableStateOf(editingCert?.credentialUrl ?: "") }
+        var proofDriveLink by remember { mutableStateOf(editingCert?.proofDriveLink ?: editingCert?.certificateDocUrl ?: "") }
         var status by remember { mutableStateOf(editingCert?.status ?: VerificationStatus.VERIFIED) }
 
         AlertDialog(
@@ -712,6 +799,22 @@ fun CapabilityPassportScreen(
                     VeriDealTextField(value = expiry, onValueChange = { expiry = it }, label = { Text("Expiration Date (or 'Never')") }, singleLine = true)
                     VeriDealTextField(value = credId, onValueChange = { credId = it }, label = { Text("Credential ID") }, singleLine = true)
                     VeriDealTextField(value = credUrl, onValueChange = { credUrl = it }, label = { Text("Verification URL") }, singleLine = true)
+
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text("Certificate Proof (Google Drive Link):", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = PrimaryNavy)
+                    VeriDealTextField(
+                        value = proofDriveLink,
+                        onValueChange = { proofDriveLink = it },
+                        label = { Text("Google Drive Certificate Link / Proof Doc URL") },
+                        placeholder = { Text("https://drive.google.com/file/d/...") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        text = "Upload Google Drive link of your certificate or license document for instant verification.",
+                        fontSize = 10.sp,
+                        color = TextSecondary
+                    )
                 }
             },
             confirmButton = {
@@ -726,7 +829,8 @@ fun CapabilityPassportScreen(
                                 expirationDate = expiry,
                                 credentialId = credId.ifBlank { "VERI-CERT-" + System.currentTimeMillis() },
                                 credentialUrl = credUrl,
-                                status = status
+                                status = if (proofDriveLink.isNotBlank() && status == VerificationStatus.SELF_DECLARED) VerificationStatus.EVIDENCE_BACKED else status,
+                                proofDriveLink = proofDriveLink
                             )
                         }
                     }

@@ -416,7 +416,8 @@ class AppRepository private constructor(private val context: Context) {
         yearsExperience: Int,
         status: VerificationStatus,
         evidenceCount: Int = 0,
-        evidenceRefs: List<String> = emptyList()
+        evidenceRefs: List<String> = emptyList(),
+        proofDriveLink: String = ""
     ): SkillItem {
         val newSkill = SkillItem(
             id = "skill_" + UUID.randomUUID().toString().take(8),
@@ -431,9 +432,10 @@ class AppRepository private constructor(private val context: Context) {
                 ProficiencyLevel.BEGINNER -> 50
             },
             yearsExperience = yearsExperience,
-            status = status,
-            evidenceDocumentCount = if (status == VerificationStatus.SELF_DECLARED) 0 else evidenceCount.coerceAtLeast(1),
-            evidenceReferences = evidenceRefs
+            status = if (proofDriveLink.isNotBlank() && status == VerificationStatus.SELF_DECLARED) VerificationStatus.EVIDENCE_BACKED else status,
+            evidenceDocumentCount = if (status == VerificationStatus.SELF_DECLARED && proofDriveLink.isBlank()) 0 else evidenceCount.coerceAtLeast(1),
+            evidenceReferences = evidenceRefs,
+            proofDriveLink = proofDriveLink
         )
         val updated = _skills.value + newSkill
         _skills.value = updated
@@ -510,7 +512,8 @@ class AppRepository private constructor(private val context: Context) {
         expirationDate: String,
         credentialId: String,
         credentialUrl: String,
-        status: VerificationStatus
+        status: VerificationStatus,
+        proofDriveLink: String = ""
     ): CertificationItem {
         val newCert = CertificationItem(
             id = "cert_" + UUID.randomUUID().toString().take(8),
@@ -520,7 +523,9 @@ class AppRepository private constructor(private val context: Context) {
             expirationDate = expirationDate.ifBlank { "Never" },
             credentialId = credentialId,
             credentialUrl = credentialUrl,
-            status = status
+            certificateDocUrl = proofDriveLink.ifBlank { credentialUrl },
+            proofDriveLink = proofDriveLink,
+            status = if (proofDriveLink.isNotBlank() && status == VerificationStatus.SELF_DECLARED) VerificationStatus.EVIDENCE_BACKED else status
         )
         val updated = _certifications.value + newCert
         _certifications.value = updated
