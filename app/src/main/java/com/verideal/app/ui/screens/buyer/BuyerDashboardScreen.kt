@@ -1,6 +1,11 @@
 package com.verideal.app.ui.screens.buyer
 
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -15,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.verideal.app.data.model.ProposalStatus
@@ -219,11 +225,95 @@ fun BuyerDashboardScreen(
                             fontSize = 11.sp,
                             color = TextSecondary
                         )
-                        Spacer(Modifier.height(4.dp))
+                        Spacer(Modifier.height(8.dp))
+                        HorizontalDivider(color = CardBorderLight, thickness = 1.dp)
+                        Spacer(Modifier.height(8.dp))
+
+                        // Verified Google Drive Proof Section
                         Text(
-                            text = "This agency is interested in delivering your project. If you like their experience and expertise, click accept to enter the Deal Room and communicate with them.",
+                            text = "📄 Verified Certificate & Skill Proof (Google Drive):",
+                            fontWeight = FontWeight.Bold,
                             fontSize = 11.sp,
-                            color = TextPrimary
+                            color = PrimaryNavy
+                        )
+                        Spacer(Modifier.height(4.dp))
+
+                        val driveLink = app.interestedAgencyProofDriveLink.ifBlank {
+                            repository.certifications.value.firstOrNull { it.proofDriveLink.isNotBlank() }?.proofDriveLink
+                                ?: "https://drive.google.com/file/d/1VeriDeal_Certified_Credentials_Proof/view"
+                        }
+
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable {
+                                    try {
+                                        val url = if (driveLink.startsWith("http")) driveLink else "https://$driveLink"
+                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                        context.startActivity(intent)
+                                    } catch (e: Exception) {
+                                        Toast.makeText(context, "Cannot open drive link: ${e.message}", Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                            color = Color(0xFFEFF6FF),
+                            border = BorderStroke(1.dp, PrimaryBlueLight)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.CloudDone,
+                                        contentDescription = null,
+                                        tint = PrimaryBlue,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Column {
+                                        Text(
+                                            text = "Google Drive Certificate / Skill Proof",
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 11.sp,
+                                            color = PrimaryNavy
+                                        )
+                                        Text(
+                                            text = driveLink,
+                                            fontSize = 10.sp,
+                                            color = PrimaryBlue,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(PrimaryBlue)
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text("Verify Link", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Spacer(Modifier.width(3.dp))
+                                        Icon(Icons.Default.OpenInNew, contentDescription = null, tint = Color.White, modifier = Modifier.size(11.dp))
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = "Click the link above to inspect the agency's verified certificate on Google Drive before approving.",
+                            fontSize = 10.sp,
+                            color = TextSecondary
                         )
                     }
 
@@ -451,6 +541,32 @@ fun BuyerDashboardScreen(
                     }
                     Spacer(modifier = Modifier.height(10.dp))
                 }
+
+                val certProofLink = repository.certifications.value.firstOrNull { it.proofDriveLink.isNotBlank() }?.proofDriveLink
+                    ?: "https://drive.google.com/file/d/1VeriDeal_Agency_Certificate_Proof/view"
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color(0xFFEFF6FF))
+                        .clickable {
+                            try {
+                                val url = if (certProofLink.startsWith("http")) certProofLink else "https://$certProofLink"
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                context.startActivity(intent)
+                            } catch (e: Exception) {
+                                Toast.makeText(context, "Cannot open drive link: ${e.message}", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.CloudDone, contentDescription = null, tint = PrimaryBlue, modifier = Modifier.size(13.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Agency Certificate Proof (Google Drive)", color = PrimaryBlue, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.width(4.dp))
+                    Icon(Icons.Default.OpenInNew, contentDescription = null, tint = PrimaryBlue, modifier = Modifier.size(10.dp))
+                }
+                Spacer(modifier = Modifier.height(10.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),

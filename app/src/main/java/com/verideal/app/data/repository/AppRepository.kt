@@ -1608,12 +1608,18 @@ class AppRepository private constructor(private val context: Context) {
         _messages.value = _messages.value + acceptanceMsg
     }
 
-    fun expressInterestInBuyerProject(projectId: String) {
+    fun expressInterestInBuyerProject(projectId: String, customDriveLink: String = "") {
         val currentAgency = _organization.value
         val skillsSummary = if (_skills.value.isNotEmpty()) {
             _skills.value.take(3).joinToString(", ") { it.name }
         } else {
             "Flutter Mobile Frontend, Cloud Architecture, Payment Integration"
+        }
+
+        val resolvedDriveLink = customDriveLink.ifBlank {
+            _certifications.value.firstOrNull { it.proofDriveLink.isNotBlank() }?.proofDriveLink
+                ?: _skills.value.firstOrNull { it.proofDriveLink.isNotBlank() }?.proofDriveLink
+                ?: "https://drive.google.com/file/d/1VeriDeal_Agency_Certificate_Proof/view"
         }
 
         val updated = _buyerProjects.value.map { proj ->
@@ -1623,7 +1629,8 @@ class AppRepository private constructor(private val context: Context) {
                     interestedAgencyId = currentAgency.id,
                     interestedAgencyName = currentAgency.name,
                     interestedAgencySkills = skillsSummary,
-                    interestedAgencyTrustScore = currentAgency.trustScore
+                    interestedAgencyTrustScore = currentAgency.trustScore,
+                    interestedAgencyProofDriveLink = resolvedDriveLink
                 )
             } else {
                 proj

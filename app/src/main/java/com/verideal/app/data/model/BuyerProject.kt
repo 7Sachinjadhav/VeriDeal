@@ -15,6 +15,7 @@ data class BuyerProject(
     val interestedAgencyName: String = "",
     val interestedAgencySkills: String = "",
     val interestedAgencyTrustScore: Int = 95,
+    val interestedAgencyProofDriveLink: String = "",
     val isAccepted: Boolean = false,
     val postedTime: String = "Today"
 )

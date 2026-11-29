@@ -43,6 +43,9 @@ fun ProviderDashboardScreen(
     val currencyFormat = NumberFormat.getCurrencyInstance(Locale.US)
     val totalProposalValue = proposals.sumOf { it.totalAmount }
 
+    var projectToApply by remember { mutableStateOf<com.verideal.app.data.model.BuyerProject?>(null) }
+    var applicationDriveProofLink by remember { mutableStateOf("") }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -398,7 +401,11 @@ fun ProviderDashboardScreen(
                     if (!project.isInterested) {
                         Button(
                             onClick = {
-                                repository.expressInterestInBuyerProject(project.id)
+                                val defaultLink = repository.certifications.value.firstOrNull { it.proofDriveLink.isNotBlank() }?.proofDriveLink
+                                    ?: repository.skills.value.firstOrNull { it.proofDriveLink.isNotBlank() }?.proofDriveLink
+                                    ?: "https://drive.google.com/file/d/1VeriDeal_Agency_Certificate_Proof/view"
+                                applicationDriveProofLink = defaultLink
+                                projectToApply = project
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = SecondaryTeal),
                             shape = RoundedCornerShape(8.dp),
@@ -549,6 +556,76 @@ fun ProviderDashboardScreen(
                 }
             }
         }
+    }
+
+    if (projectToApply != null) {
+        val proj = projectToApply!!
+        AlertDialog(
+            onDismissRequest = { projectToApply = null },
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.VerifiedUser, contentDescription = null, tint = SecondaryTeal)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Apply & Submit Certificate Proof", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
+            },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "Project: '${proj.title}'",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = PrimaryNavy
+                    )
+                    Text(
+                        text = "Posted by: ${proj.buyerOrgName} • Budget: $${NumberFormat.getNumberInstance(Locale.US).format(proj.budget)}",
+                        fontSize = 11.sp,
+                        color = TextSecondary
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = "Google Drive Certificate / Skills Proof Link*:",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                        color = PrimaryNavy
+                    )
+                    OutlinedTextField(
+                        value = applicationDriveProofLink,
+                        onValueChange = { applicationDriveProofLink = it },
+                        label = { Text("Certificate Drive Link") },
+                        placeholder = { Text("https://drive.google.com/file/d/...") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        text = "This link will reflect directly on FreshMart Global's Buyer Dashboard so the buyer can click and verify your certificate proof.",
+                        fontSize = 10.sp,
+                        color = TextSecondary
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        repository.expressInterestInBuyerProject(proj.id, applicationDriveProofLink)
+                        projectToApply = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = SecondaryTeal)
+                ) {
+                    Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(15.dp), tint = PrimaryNavyDark)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Submit Application 🚀", color = PrimaryNavyDark, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { projectToApply = null }) {
+                    Text("Cancel", fontSize = 12.sp)
+                }
+            }
+        )
     }
 }
 

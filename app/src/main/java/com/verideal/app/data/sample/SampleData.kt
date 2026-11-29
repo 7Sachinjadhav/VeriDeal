@@ -132,6 +132,8 @@ object SampleData {
             expirationDate = "2027",
             credentialId = "GCP-ARCH-84920",
             credentialUrl = "https://cloud.google.com/certification",
+            certificateDocUrl = "https://drive.google.com/file/d/1VeriDeal_Google_Cloud_Architect_Certificate/view",
+            proofDriveLink = "https://drive.google.com/file/d/1VeriDeal_Google_Cloud_Architect_Certificate/view",
             status = VerificationStatus.VERIFIED
         ),
         CertificationItem(
@@ -142,6 +144,8 @@ object SampleData {
             expirationDate = "Lifetime",
             credentialId = "AND-DEV-41209",
             credentialUrl = "https://developers.google.com/certification",
+            certificateDocUrl = "https://drive.google.com/file/d/1VeriDeal_Android_Enterprise_Developer_Cert/view",
+            proofDriveLink = "https://drive.google.com/file/d/1VeriDeal_Android_Enterprise_Developer_Cert/view",
             status = VerificationStatus.VERIFIED
         ),
         CertificationItem(
@@ -152,6 +156,8 @@ object SampleData {
             expirationDate = "2028",
             credentialId = "ISO-SEC-99201",
             credentialUrl = "https://bsigroup.com/verify",
+            certificateDocUrl = "https://drive.google.com/file/d/1VeriDeal_ISO_27001_Security_Audit_Proof/view",
+            proofDriveLink = "https://drive.google.com/file/d/1VeriDeal_ISO_27001_Security_Audit_Proof/view",
             status = VerificationStatus.EVIDENCE_BACKED
         )
     )
