@@ -102,48 +102,48 @@ class AppRepository private constructor(private val context: Context) {
     private val _buyerProjects = MutableStateFlow<List<BuyerProject>>(initialBuyerProjects())
     val buyerProjects: StateFlow<List<BuyerProject>> = _buyerProjects.asStateFlow()
 
-    private val _messages = MutableStateFlow<List<DealMessage>>(
-        listOf(
-            DealMessage(
-                id = "msg_1",
-                dealRoomId = "deal_freshmart_01",
-                senderOrgId = "org_freshmart_01",
-                senderName = "Sarah Chen",
-                senderRole = "Procurement Director (Buyer)",
-                content = "Hi David, FreshMart has reviewed your Capability Passport and proposal v1 for the Omnichannel Mobile Shopping Suite.",
-                timestamp = "Yesterday 4:15 PM"
-            ),
-            DealMessage(
-                id = "msg_2",
-                dealRoomId = "deal_freshmart_01",
-                senderOrgId = "org_pixelcraft_01",
-                senderName = "David Vance",
-                senderRole = "Lead Architect (Agency)",
-                content = "Thanks Sarah! We bundled Flutter mobile frontend, FCM alerts, admin portal, and hardened Firestore cloud backend.",
-                timestamp = "Yesterday 4:45 PM"
-            ),
-            DealMessage(
-                id = "msg_3",
-                dealRoomId = "deal_freshmart_01",
-                senderOrgId = "org_freshmart_01",
-                senderName = "Sarah Chen",
-                senderRole = "Procurement Director (Buyer)",
-                content = "Could we configure payment gateway reconciliation and set milestone invoicing to 40% Kickoff / 40% Beta / 20% Sign-off?",
-                timestamp = "Today 10:20 AM",
-                isRevisionRequest = true
-            ),
-            DealMessage(
-                id = "msg_4",
-                dealRoomId = "deal_freshmart_01",
-                senderOrgId = "org_pixelcraft_01",
-                senderName = "David Vance",
-                senderRole = "Lead Architect (Agency)",
-                content = "Proposal v2 updated ($3,780) with Payment Gateway & 40/40/20 terms. Ready for your OTP sign-off!",
-                timestamp = "Today 11:05 AM",
-                proposalVersionRef = "v2"
-            )
+    private fun initialSampleMessages(): List<DealMessage> = listOf(
+        DealMessage(
+            id = "msg_1",
+            dealRoomId = "deal_freshmart_01",
+            senderOrgId = "org_freshmart_01",
+            senderName = "Sarah Chen",
+            senderRole = "Procurement Director (Buyer)",
+            content = "Hi David, FreshMart has reviewed your Capability Passport and proposal v1 for the Omnichannel Mobile Shopping Suite.",
+            timestamp = "Yesterday 4:15 PM"
+        ),
+        DealMessage(
+            id = "msg_2",
+            dealRoomId = "deal_freshmart_01",
+            senderOrgId = "org_pixelcraft_01",
+            senderName = "David Vance",
+            senderRole = "Lead Architect (Agency)",
+            content = "Thanks Sarah! We bundled Flutter mobile frontend, FCM alerts, admin portal, and hardened Firestore cloud backend.",
+            timestamp = "Yesterday 4:45 PM"
+        ),
+        DealMessage(
+            id = "msg_3",
+            dealRoomId = "deal_freshmart_01",
+            senderOrgId = "org_freshmart_01",
+            senderName = "Sarah Chen",
+            senderRole = "Procurement Director (Buyer)",
+            content = "Could we configure payment gateway reconciliation and set milestone invoicing to 40% Kickoff / 40% Beta / 20% Sign-off?",
+            timestamp = "Today 10:20 AM",
+            isRevisionRequest = true
+        ),
+        DealMessage(
+            id = "msg_4",
+            dealRoomId = "deal_freshmart_01",
+            senderOrgId = "org_pixelcraft_01",
+            senderName = "David Vance",
+            senderRole = "Lead Architect (Agency)",
+            content = "Proposal v2 updated ($3,780) with Payment Gateway & 40/40/20 terms. Ready for your OTP sign-off!",
+            timestamp = "Today 11:05 AM",
+            proposalVersionRef = "v2"
         )
     )
+
+    private val _messages = MutableStateFlow<List<DealMessage>>(initialSampleMessages())
     val messages: StateFlow<List<DealMessage>> = _messages.asStateFlow()
 
     private val _contracts = MutableStateFlow<List<ContractRecord>>(SampleData.SampleContracts)
@@ -1387,6 +1387,7 @@ class AppRepository private constructor(private val context: Context) {
             persistence.saveCaseStudies(emptyList())
             _skills.value = emptyList()
             persistence.saveSkills(emptyList())
+            _messages.value = emptyList()
         }
 
         val currentProfile = _currentUserProfile.value ?: UserProfile(uid = uid, fullName = "Authorized User", email = contactEmail)
@@ -1467,6 +1468,7 @@ class AppRepository private constructor(private val context: Context) {
             persistence.saveCaseStudies(SampleData.InitialCaseStudies)
             _skills.value = SampleData.InitialSkills
             persistence.saveSkills(SampleData.InitialSkills)
+            _messages.value = initialSampleMessages()
         } else {
             val profile = UserProfile(
                 uid = "usr_sarah_chen",
@@ -1503,14 +1505,30 @@ class AppRepository private constructor(private val context: Context) {
 
         val targetProp = currentList.firstOrNull { it.id == proposalId }
         val propTitle = targetProp?.title ?: "Enterprise Proposal"
-        sendDealMessage(
-            dealRoomId = "deal_freshmart_01",
-            senderName = "Sarah Chen (Procurement Director)",
-            senderRole = "Procurement Director (Buyer)",
-            senderOrgId = "org_freshmart_01",
-            content = "Hello! FreshMart Global is interested in moving forward with '$propTitle' (Capability Match: ${targetProp?.matchScore ?: 96}%). We have selected your proposal and requested to open this Deal Room.",
-            isRevisionRequest = false
+        val providerName = targetProp?.providerName ?: _organization.value.name
+
+        // Start a fresh, clean conversation for this project selection (no old PixelCraft messages)
+        val newChat = listOf(
+            DealMessage(
+                id = "msg_" + UUID.randomUUID().toString().take(8),
+                dealRoomId = "deal_" + proposalId,
+                senderOrgId = "system",
+                senderName = "VeriDeal Vault",
+                senderRole = "System Audit",
+                content = "Digital Deal Room initialized for '$propTitle'. All scope blocks, deliverables, and payment milestones are loaded for mutual review.",
+                timestamp = "Just now"
+            ),
+            DealMessage(
+                id = "msg_" + UUID.randomUUID().toString().take(8),
+                dealRoomId = "deal_" + proposalId,
+                senderOrgId = "org_freshmart_01",
+                senderName = "Sarah Chen (Buyer)",
+                senderRole = "Procurement Director (Buyer)",
+                content = "Hello $providerName! FreshMart Global has selected your project '$propTitle' (Match Score: ${targetProp?.matchScore ?: 96}%). We opened this Deal Room to finalize milestone schedule and proceed to contract sign-off.",
+                timestamp = "Just now"
+            )
         )
+        _messages.value = newChat
     }
 
     fun permitDealRoom(proposalId: String) {
@@ -1531,15 +1549,17 @@ class AppRepository private constructor(private val context: Context) {
 
         val targetProp = currentList.firstOrNull { it.id == proposalId }
         val propTitle = targetProp?.title ?: "Enterprise Proposal"
-        val providerName = _organization.value.name
-        sendDealMessage(
-            dealRoomId = "deal_freshmart_01",
+        val providerName = targetProp?.providerName ?: _organization.value.name
+        val acceptanceMsg = DealMessage(
+            id = "msg_" + UUID.randomUUID().toString().take(8),
+            dealRoomId = "deal_" + proposalId,
+            senderOrgId = _organization.value.id,
             senderName = "$providerName Team",
             senderRole = "Lead Architect (Agency)",
-            senderOrgId = _organization.value.id,
             content = "Thank you! We have accepted your inquiry for '$propTitle' and authorized this Deal Room. All scope blocks and milestones are ready for your review and OTP authorization.",
-            isRevisionRequest = false
+            timestamp = "Just now"
         )
+        _messages.value = _messages.value + acceptanceMsg
     }
 
     fun expressInterestInBuyerProject(projectId: String) {
@@ -1639,14 +1659,28 @@ class AppRepository private constructor(private val context: Context) {
         _proposals.value = updatedProps
         persistence.saveProposals(updatedProps)
 
-        sendDealMessage(
-            dealRoomId = "deal_freshmart_01",
-            senderName = "Sarah Chen (Procurement Director)",
-            senderRole = "Procurement Director (Buyer)",
-            senderOrgId = project.buyerOrgId,
-            content = "Hello $agencyName! We reviewed your verified experience and expertise. We are pleased to accept your application for '${project.title}'. Welcome to the Deal Room!",
-            isRevisionRequest = false
+        // Fresh conversation for new project acceptance
+        val newChat = listOf(
+            DealMessage(
+                id = "msg_" + UUID.randomUUID().toString().take(8),
+                dealRoomId = "deal_" + projectId,
+                senderOrgId = "system",
+                senderName = "VeriDeal Vault",
+                senderRole = "System Audit",
+                content = "Digital Deal Room initialized for '${project.title}' between ${project.buyerOrgName} and $agencyName.",
+                timestamp = "Just now"
+            ),
+            DealMessage(
+                id = "msg_" + UUID.randomUUID().toString().take(8),
+                dealRoomId = "deal_" + projectId,
+                senderOrgId = project.buyerOrgId,
+                senderName = "Sarah Chen (Buyer)",
+                senderRole = "Procurement Director (Buyer)",
+                content = "Hello $agencyName! FreshMart Global has accepted your application for '${project.title}'. Your verified capabilities match our RFP requirements. Ready for scope review and OTP authorization!",
+                timestamp = "Just now"
+            )
         )
+        _messages.value = newChat
     }
 
     fun deleteAccount(onComplete: () -> Unit = {}) {
@@ -1663,6 +1697,7 @@ class AppRepository private constructor(private val context: Context) {
         _proposals.value = emptyList()
         _skills.value = emptyList()
         _caseStudies.value = emptyList()
+        _messages.value = emptyList()
         _buyerProjects.value = initialBuyerProjects()
         onComplete()
     }

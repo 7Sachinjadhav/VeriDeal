@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -17,10 +18,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import com.verideal.app.data.model.WorkspaceType
 import com.verideal.app.ui.components.*
 import com.verideal.app.ui.theme.*
@@ -42,6 +45,15 @@ fun DigitalDealRoomScreen(
     val messageInput by viewModel.messageInput.collectAsState()
     val showRevisionDialog by viewModel.showRevisionDialog.collectAsState()
     val showVersionDiff by viewModel.showVersionDiffModal.collectAsState()
+
+    val listState = rememberLazyListState()
+    val coroutineScope = rememberCoroutineScope()
+
+    LaunchedEffect(messages.size) {
+        if (messages.isNotEmpty()) {
+            listState.animateScrollToItem(messages.size)
+        }
+    }
 
     val senderName = if (currentWorkspace == WorkspaceType.PROVIDER) "${viewModel.currentOrg.value.name} Lead" else "Sarah Chen"
     val senderRole = if (currentWorkspace == WorkspaceType.PROVIDER) "Authorized Provider Lead" else "Procurement Director (Buyer)"
@@ -81,8 +93,10 @@ fun DigitalDealRoomScreen(
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.5.sp
                                 )
+                                val agencyDisplayName = currentProposal?.providerName ?: viewModel.currentOrg.value.name
+                                val buyerDisplayName = currentProposal?.buyerName ?: "FreshMart Global"
                                 Text(
-                                    text = "PixelCraft Studios ⇄ FreshMart Global",
+                                    text = "$agencyDisplayName ⇄ $buyerDisplayName",
                                     color = SecondaryTealLight,
                                     fontSize = 11.sp
                                 )
@@ -109,7 +123,9 @@ fun DigitalDealRoomScreen(
         bottomBar = {
             // Live Message Input & Revision Actions
             Surface(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .imePadding(),
                 color = SurfaceLight,
                 shadowElevation = 8.dp
             ) {
@@ -117,7 +133,7 @@ fun DigitalDealRoomScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -127,7 +143,15 @@ fun DigitalDealRoomScreen(
                             value = messageInput,
                             onValueChange = { viewModel.messageInput.value = it },
                             placeholder = { Text("Write message or negotiation comment...", fontSize = 12.sp) },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .onFocusChanged { focusState ->
+                                    if (focusState.isFocused && messages.isNotEmpty()) {
+                                        coroutineScope.launch {
+                                            listState.animateScrollToItem(messages.size)
+                                        }
+                                    }
+                                },
                             singleLine = true,
                             shape = RoundedCornerShape(20.dp),
                             textStyle = veriDealTextStyle,
@@ -135,7 +159,14 @@ fun DigitalDealRoomScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         IconButton(
-                            onClick = { viewModel.sendMessage(senderName, senderRole, senderOrgId) },
+                            onClick = {
+                                viewModel.sendMessage(senderName, senderRole, senderOrgId)
+                                coroutineScope.launch {
+                                    if (messages.isNotEmpty()) {
+                                        listState.animateScrollToItem(messages.size)
+                                    }
+                                }
+                            },
                             modifier = Modifier
                                 .size(42.dp)
                                 .clip(CircleShape)
@@ -145,7 +176,7 @@ fun DigitalDealRoomScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
 
                     // Context Action Buttons Row
                     Row(
@@ -154,8 +185,9 @@ fun DigitalDealRoomScreen(
                     ) {
                         OutlinedButton(
                             onClick = { viewModel.showRevisionDialog.value = true },
-                            modifier = Modifier.weight(1f).height(34.dp),
-                            shape = RoundedCornerShape(6.dp)
+                            modifier = Modifier.weight(1f).height(32.dp),
+                            shape = RoundedCornerShape(6.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                         ) {
                             Icon(Icons.Default.EditNote, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
@@ -164,8 +196,9 @@ fun DigitalDealRoomScreen(
 
                         Button(
                             onClick = onNavigateToOtpApproval,
-                            modifier = Modifier.weight(1f).height(34.dp),
+                            modifier = Modifier.weight(1f).height(32.dp),
                             shape = RoundedCornerShape(6.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = SecondaryTeal)
                         ) {
                             Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -178,11 +211,12 @@ fun DigitalDealRoomScreen(
         }
     ) { paddingValues ->
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .background(BackgroundLight)
                 .padding(paddingValues),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // 1. Shared Proposal Context Header Card
