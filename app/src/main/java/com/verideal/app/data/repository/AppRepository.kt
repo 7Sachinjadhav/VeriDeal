@@ -57,10 +57,51 @@ class AppRepository private constructor(private val context: Context) {
     private val _serviceBlocks = MutableStateFlow(persistence.loadServiceBlocks())
     val serviceBlocks: StateFlow<List<ServiceBlock>> = _serviceBlocks.asStateFlow()
 
-    private val _proposals = MutableStateFlow(persistence.loadProposals())
+    private fun sanitizeProposals(proposals: List<Proposal>): List<Proposal> {
+        val buyerTitles = setOf(
+            "TrustCharge App for Electric vehicles Charging Assistance",
+            "app development for b2b SaaS platform"
+        )
+        val filtered = proposals.filterNot { prop ->
+            buyerTitles.any { prop.title.equals(it, ignoreCase = true) } ||
+            (prop.status == ProposalStatus.SUBMITTED && prop.buyerName.contains("FreshMart", ignoreCase = true) && !prop.buyerInterested && !prop.dealRoomPermitted)
+        }
+        if (filtered.size != proposals.size) {
+            persistence.saveProposals(filtered)
+        }
+        return filtered
+    }
+
+    private val _proposals = MutableStateFlow(sanitizeProposals(persistence.loadProposals()))
     val proposals: StateFlow<List<Proposal>> = _proposals.asStateFlow()
 
     private fun initialBuyerProjects(): List<BuyerProject> = listOf(
+        BuyerProject(
+            id = "bp_trustcharge",
+            title = "TrustCharge App for Electric vehicles Charging Assistance",
+            buyerOrgId = "org_freshmart_01",
+            buyerOrgName = "FreshMart Global",
+            category = "Mobile & Cloud Engineering",
+            budget = 4212.0,
+            timelineWeeks = 6,
+            description = "Enterprise mobile charging assistance platform with station discovery, slot booking, real-time telemetry, and secure payment processing.",
+            requiredSkills = listOf("Flutter & Mobile", "IoT Protocols", "Payment Gateways", "Cloud Backend"),
+            isInterested = false,
+            postedTime = "Today"
+        ),
+        BuyerProject(
+            id = "bp_saas_platform",
+            title = "app development for b2b SaaS platform",
+            buyerOrgId = "org_freshmart_01",
+            buyerOrgName = "FreshMart Global",
+            category = "Mobile & Cloud Engineering",
+            budget = 4252.50,
+            timelineWeeks = 6,
+            description = "Full-stack mobile and web SaaS platform development with tenant isolation, auth, and automated billing.",
+            requiredSkills = listOf("Mobile Engineering", "Cloud Architecture", "Multi-tenancy", "REST APIs"),
+            isInterested = false,
+            postedTime = "Today"
+        ),
         BuyerProject(
             id = "bp_1",
             title = "Omnichannel Mobile Grocery Shopping Suite",
@@ -99,7 +140,7 @@ class AppRepository private constructor(private val context: Context) {
         )
     )
 
-    private val _buyerProjects = MutableStateFlow<List<BuyerProject>>(initialBuyerProjects())
+    private val _buyerProjects = MutableStateFlow<List<BuyerProject>>(persistence.loadBuyerProjects(initialBuyerProjects()))
     val buyerProjects: StateFlow<List<BuyerProject>> = _buyerProjects.asStateFlow()
 
     private fun initialSampleMessages(): List<DealMessage> = listOf(
@@ -1584,6 +1625,7 @@ class AppRepository private constructor(private val context: Context) {
             }
         }
         _buyerProjects.value = updated
+        persistence.saveBuyerProjects(updated)
 
         // Stage proposal so that deal room is prepared
         val project = updated.firstOrNull { it.id == projectId }
@@ -1641,6 +1683,7 @@ class AppRepository private constructor(private val context: Context) {
             }
         }
         _buyerProjects.value = updated
+        persistence.saveBuyerProjects(updated)
 
         val project = updated.firstOrNull { it.id == projectId } ?: return
         val agencyName = project.interestedAgencyName.ifBlank { _organization.value.name }
@@ -1683,6 +1726,33 @@ class AppRepository private constructor(private val context: Context) {
         _messages.value = newChat
     }
 
+    fun postBuyerProject(
+        title: String,
+        category: String = "Mobile & Cloud Engineering",
+        budget: Double,
+        timelineWeeks: Int = 6,
+        description: String = "",
+        requiredSkills: List<String> = listOf("Mobile & Cloud", "Enterprise Architecture")
+    ): BuyerProject {
+        val newProj = BuyerProject(
+            id = "bp_" + UUID.randomUUID().toString().take(8),
+            title = title,
+            buyerOrgId = "org_freshmart_01",
+            buyerOrgName = "FreshMart Global",
+            category = category,
+            budget = budget,
+            timelineWeeks = timelineWeeks,
+            description = description.ifBlank { "Client project requirement posted by FreshMart Global." },
+            requiredSkills = requiredSkills,
+            isInterested = false,
+            postedTime = "Just now"
+        )
+        val updated = listOf(newProj) + _buyerProjects.value
+        _buyerProjects.value = updated
+        persistence.saveBuyerProjects(updated)
+        return newProj
+    }
+
     fun deleteAccount(onComplete: () -> Unit = {}) {
         try {
             val user = auth?.currentUser
@@ -1699,6 +1769,7 @@ class AppRepository private constructor(private val context: Context) {
         _caseStudies.value = emptyList()
         _messages.value = emptyList()
         _buyerProjects.value = initialBuyerProjects()
+        persistence.saveBuyerProjects(initialBuyerProjects())
         onComplete()
     }
 

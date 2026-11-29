@@ -37,7 +37,8 @@ import java.util.Locale
 fun ProposalBuilderScreen(
     viewModel: ProposalBuilderViewModel,
     onBack: () -> Unit,
-    onProposalSubmitted: () -> Unit
+    onProposalSubmitted: () -> Unit,
+    isBuyerMode: Boolean = false
 ) {
     val context = LocalContext.current
     val currencyFormat = NumberFormat.getCurrencyInstance(Locale.US)
@@ -172,14 +173,14 @@ fun ProposalBuilderScreen(
                         } else {
                             VeriDealSecondaryButton(
                                 onClick = {
-                                    viewModel.submitProposal()
+                                    viewModel.submitProposal(isBuyerMode = isBuyerMode)
                                 },
                                 modifier = Modifier.height(40.dp),
                                 enabled = !isSubmitting
                             ) {
                                 Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text(if (isSubmitting) "Submitting..." else "Submit to Buyer")
+                                Text(if (isSubmitting) "Publishing..." else if (isBuyerMode) "Publish to Providers" else "Submit to Buyer")
                             }
                         }
                     } else {
@@ -190,7 +191,7 @@ fun ProposalBuilderScreen(
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("View All Proposals")
+                            Text(if (isBuyerMode) "Return to Buyer Dashboard" else "View All Proposals")
                         }
                     }
                 }
@@ -491,14 +492,14 @@ fun ProposalBuilderScreen(
                                 Icon(Icons.Default.CheckCircle, contentDescription = null, tint = StatusSuccess, modifier = Modifier.size(24.dp))
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Column {
-                                    Text("PROPOSAL SUBMITTED SUCCESSFULLY", color = StatusSuccess, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                    Text("Version 1.0 snapshot stored immutably in Firestore", color = TextPrimary, fontSize = 11.sp)
+                                    Text(if (isBuyerMode) "PROJECT RFP PUBLISHED SUCCESSFULLY" else "PROPOSAL SUBMITTED SUCCESSFULLY", color = StatusSuccess, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                    Text(if (isBuyerMode) "Now visible on Provider Dashboard with 'I'm Interested' button" else "Version 1.0 snapshot stored immutably in Firestore", color = TextPrimary, fontSize = 11.sp)
                                 }
                             }
                             Spacer(modifier = Modifier.height(10.dp))
-                            Text("Proposal ID: ${submitted.id}", color = PrimaryNavy, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            Text("Target Client: ${submitted.buyerName}", color = TextPrimary, fontSize = 12.sp)
-                            Text("Total Value: ${currencyFormat.format(submitted.totalAmount)}", color = PrimaryNavy, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text("Project: ${submitted.title}", color = PrimaryNavy, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text(if (isBuyerMode) "Posted by: FreshMart Global" else "Target Client: ${submitted.buyerName}", color = TextPrimary, fontSize = 12.sp)
+                            Text("Estimated Value: ${currencyFormat.format(submitted.totalAmount)}", color = PrimaryNavy, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         }
                     }
                 }

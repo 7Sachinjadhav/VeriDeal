@@ -134,30 +134,50 @@ class ProposalBuilderViewModel(private val repository: AppRepository) : ViewMode
         return repository.saveDraftProposal(draftProposal)
     }
 
-    fun submitProposal(): Proposal {
+    fun submitProposal(isBuyerMode: Boolean = false): Proposal {
         isSubmitting.value = true
-        val proposal = repository.submitProposal(
-            title = proposalTitle.value,
-            buyerOrg = selectedBuyer.value,
-            items = selectedLineItems.value,
-            scope = ProposalScope(
-                overview = scopeOverview.value,
-                scopeOfWork = projectDescription.value,
-                deliverables = scopeDeliverables.value,
-                timelineWeeks = timelineWeeks.value
-            ),
-            terms = ProposalTerms(
-                paymentMilestones = paymentTerms.value,
-                validityDays = validityDays.value,
-                revisionPolicy = revisionPolicy.value
-            ),
-            discountPercent = discountPercent.value,
-            taxPercent = taxPercent.value,
-            projectCategory = projectCategory.value
-        )
-        submissionSuccessProposal.value = proposal
-        isSubmitting.value = false
-        return proposal
+        if (isBuyerMode) {
+            val buyerProject = repository.postBuyerProject(
+                title = proposalTitle.value,
+                category = projectCategory.value,
+                budget = grandTotal,
+                timelineWeeks = timelineWeeks.value,
+                description = projectDescription.value,
+                requiredSkills = selectedLineItems.value.map { it.title }.ifEmpty { listOf("Mobile Engineering", "Cloud Architecture") }
+            )
+            val proposalPreview = buildCurrentProposal().copy(
+                id = buyerProject.id,
+                buyerName = "FreshMart Global",
+                providerName = "Verified Agencies",
+                status = ProposalStatus.SUBMITTED
+            )
+            submissionSuccessProposal.value = proposalPreview
+            isSubmitting.value = false
+            return proposalPreview
+        } else {
+            val proposal = repository.submitProposal(
+                title = proposalTitle.value,
+                buyerOrg = selectedBuyer.value,
+                items = selectedLineItems.value,
+                scope = ProposalScope(
+                    overview = scopeOverview.value,
+                    scopeOfWork = projectDescription.value,
+                    deliverables = scopeDeliverables.value,
+                    timelineWeeks = timelineWeeks.value
+                ),
+                terms = ProposalTerms(
+                    paymentMilestones = paymentTerms.value,
+                    validityDays = validityDays.value,
+                    revisionPolicy = revisionPolicy.value
+                ),
+                discountPercent = discountPercent.value,
+                taxPercent = taxPercent.value,
+                projectCategory = projectCategory.value
+            )
+            submissionSuccessProposal.value = proposal
+            isSubmitting.value = false
+            return proposal
+        }
     }
 
     private fun buildCurrentProposal(): Proposal {

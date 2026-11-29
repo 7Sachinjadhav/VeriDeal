@@ -213,12 +213,20 @@ fun AppNavigation(
 
                 // Phase 4: Guided 6-Step Proposal Builder & PDF Generation
                 composable(NavRoute.PROVIDER_PROPOSAL_BUILDER) {
+                    val isBuyerMode = workspaceState.currentWorkspace == WorkspaceType.BUYER
                     ProposalBuilderScreen(
                         viewModel = proposalBuilderViewModel,
+                        isBuyerMode = isBuyerMode,
                         onBack = { navController.popBackStack() },
                         onProposalSubmitted = {
-                            navController.navigate(NavRoute.PROVIDER_PROPOSALS) {
-                                popUpTo(NavRoute.PROVIDER_PROPOSALS) { inclusive = true }
+                            if (isBuyerMode) {
+                                navController.navigate(NavRoute.BUYER_DASHBOARD) {
+                                    popUpTo(NavRoute.BUYER_DASHBOARD) { inclusive = true }
+                                }
+                            } else {
+                                navController.navigate(NavRoute.PROVIDER_PROPOSALS) {
+                                    popUpTo(NavRoute.PROVIDER_PROPOSALS) { inclusive = true }
+                                }
                             }
                         }
                     )

@@ -44,6 +44,13 @@ fun BuyerDashboardScreen(
 
     val pendingApprovalCount = proposals.count { it.status == ProposalStatus.SUBMITTED || it.status == ProposalStatus.REVISION_REQUESTED }
 
+    var showPostProjectDialog by remember { mutableStateOf(false) }
+    var newProjectTitle by remember { mutableStateOf("") }
+    var newProjectBudget by remember { mutableStateOf("4500") }
+    var newProjectCategory by remember { mutableStateOf("Mobile & Cloud Engineering") }
+    var newProjectTimeline by remember { mutableStateOf("6") }
+    var newProjectDesc by remember { mutableStateOf("") }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -98,6 +105,29 @@ fun BuyerDashboardScreen(
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium
                         )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = { showPostProjectDialog = true },
+                                colors = ButtonDefaults.buttonColors(containerColor = SecondaryTeal),
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.height(34.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp), tint = PrimaryNavyDark)
+                                Spacer(Modifier.width(4.dp))
+                                Text("+ Post Project (RFP)", color = PrimaryNavyDark, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+
+                            VeriDealOutlinedButton(
+                                onClick = { onNavigate(NavRoute.PROVIDER_PROPOSAL_BUILDER) },
+                                modifier = Modifier.height(34.dp)
+                            ) {
+                                Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(13.dp), tint = SecondaryTealLight)
+                                Spacer(Modifier.width(4.dp))
+                                Text("Proposal Builder", color = Color.White, fontSize = 11.sp)
+                            }
+                        }
                     }
 
                     Box(
@@ -550,5 +580,99 @@ fun BuyerDashboardScreen(
                 }
             }
         }
+    }
+
+    if (showPostProjectDialog) {
+        AlertDialog(
+            onDismissRequest = { showPostProjectDialog = false },
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.PostAdd, contentDescription = null, tint = PrimaryNavy)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Post Project Requirement", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
+            },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        "Posted by FreshMart Global • Will appear immediately on Provider Dashboards with 'I'm Interested' button.",
+                        fontSize = 11.sp,
+                        color = TextSecondary
+                    )
+                    OutlinedTextField(
+                        value = newProjectTitle,
+                        onValueChange = { newProjectTitle = it },
+                        label = { Text("Project Title") },
+                        placeholder = { Text("e.g. EV Charging Assistance App") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = newProjectBudget,
+                            onValueChange = { newProjectBudget = it },
+                            label = { Text("Budget ($)") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = newProjectTimeline,
+                            onValueChange = { newProjectTimeline = it },
+                            label = { Text("Duration (Wks)") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    OutlinedTextField(
+                        value = newProjectCategory,
+                        onValueChange = { newProjectCategory = it },
+                        label = { Text("Category") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = newProjectDesc,
+                        onValueChange = { newProjectDesc = it },
+                        label = { Text("Project Description & Scope") },
+                        placeholder = { Text("Key requirements and expected deliverables...") },
+                        maxLines = 3,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val budgetVal = newProjectBudget.toDoubleOrNull() ?: 4500.0
+                        val weeksVal = newProjectTimeline.toIntOrNull() ?: 6
+                        val titleVal = newProjectTitle.ifBlank { "Enterprise Solution Requirement" }
+                        repository.postBuyerProject(
+                            title = titleVal,
+                            category = newProjectCategory.ifBlank { "Mobile & Cloud Engineering" },
+                            budget = budgetVal,
+                            timelineWeeks = weeksVal,
+                            description = newProjectDesc.ifBlank { "Client project requirement posted by FreshMart Global." }
+                        )
+                        showPostProjectDialog = false
+                        newProjectTitle = ""
+                        newProjectDesc = ""
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryNavy)
+                ) {
+                    Text("Post to Providers 🚀", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPostProjectDialog = false }) {
+                    Text("Cancel", fontSize = 12.sp)
+                }
+            }
+        )
     }
 }

@@ -17,6 +17,7 @@ class LocalPersistenceManager(private val context: Context) {
     private val caseStudiesFile = File(baseDir, "case_studies.json")
     private val serviceBlocksFile = File(baseDir, "service_blocks.json")
     private val proposalsFile = File(baseDir, "proposals.json")
+    private val buyerProjectsFile = File(baseDir, "buyer_projects.json")
     private val userProfileFile = File(baseDir, "user_profile.json")
 
     // --- Organization Profile ---
@@ -156,6 +157,37 @@ class LocalPersistenceManager(private val context: Context) {
         }
     }
 
+    // --- Buyer Projects ---
+    fun loadBuyerProjects(defaultList: List<BuyerProject>): List<BuyerProject> {
+        return try {
+            if (buyerProjectsFile.exists()) {
+                val type = object : TypeToken<List<BuyerProject>>() {}.type
+                val loaded: List<BuyerProject>? = gson.fromJson(buyerProjectsFile.readText(), type)
+                if (loaded.isNullOrEmpty()) {
+                    saveBuyerProjects(defaultList)
+                    defaultList
+                } else {
+                    val loadedIds = loaded.map { it.id }.toSet()
+                    val missingDefaults = defaultList.filter { it.id !in loadedIds }
+                    loaded + missingDefaults
+                }
+            } else {
+                saveBuyerProjects(defaultList)
+                defaultList
+            }
+        } catch (e: Exception) {
+            defaultList
+        }
+    }
+
+    fun saveBuyerProjects(projects: List<BuyerProject>) {
+        try {
+            buyerProjectsFile.writeText(gson.toJson(projects))
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
     // --- User Profile & Session ---
     fun loadUserProfile(): UserProfile? {
         return try {
@@ -199,6 +231,7 @@ class LocalPersistenceManager(private val context: Context) {
             if (caseStudiesFile.exists()) caseStudiesFile.delete()
             if (serviceBlocksFile.exists()) serviceBlocksFile.delete()
             if (proposalsFile.exists()) proposalsFile.delete()
+            if (buyerProjectsFile.exists()) buyerProjectsFile.delete()
             if (userProfileFile.exists()) userProfileFile.delete()
         } catch (e: Exception) {
             e.printStackTrace()
