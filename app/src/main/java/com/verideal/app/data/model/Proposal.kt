@@ -74,5 +74,9 @@ data class Proposal(
     val terms: ProposalTerms = ProposalTerms(),
     val scopeSummary: String = "",
     val versions: List<ProposalVersion> = emptyList(),
-    val lastUpdated: String = "Just now"
+    val lastUpdated: String = "Just now",
+    val buyerInterested: Boolean = false,
+    val buyerInterestOrgName: String = "",
+    val dealRoomPermitted: Boolean = false,
+    val matchScore: Int = 96
 )

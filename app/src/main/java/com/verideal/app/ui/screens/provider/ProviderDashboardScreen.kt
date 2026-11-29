@@ -131,6 +131,80 @@ fun ProviderDashboardScreen(
             }
         }
 
+        // 1.5. Enterprise Buyer Inquiry Notification Card (When Buyer Selects Project)
+        val buyerInquiries = proposals.filter { it.buyerInterested && !it.dealRoomPermitted }
+        if (buyerInquiries.isNotEmpty()) {
+            items(buyerInquiries.size) { idx ->
+                val inquiryProposal = buyerInquiries[idx]
+                VeriDealCard(
+                    backgroundColor = Color(0xFFFEF3C7),
+                    borderColor = Color(0xFFF59E0B)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFFD97706)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.NotificationsActive, contentDescription = null, tint = Color.White)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = "🔔 Incoming Enterprise Buyer Inquiry!",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                color = Color(0xFF78350F)
+                            )
+                            Text(
+                                text = "${inquiryProposal.buyerInterestOrgName.ifBlank { "FreshMart Global" }} selected '${inquiryProposal.title}'",
+                                fontSize = 11.sp,
+                                color = Color(0xFF92400E)
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color(0xFFFDE68A))
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = "${inquiryProposal.matchScore}% Match",
+                                color = Color(0xFF78350F),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = "The enterprise buyer reviewed your proposal, verified scope & pricing, and requested to initiate negotiations in the Digital Deal Room.",
+                        fontSize = 11.sp,
+                        color = Color(0xFF92400E)
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Button(
+                        onClick = {
+                            repository.permitDealRoom(inquiryProposal.id)
+                            onNavigate(NavRoute.PROVIDER_DEAL_ROOM)
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryNavy),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Handshake, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Accept & Permit to Deal Room", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+
         // 2. Enterprise KPI Metrics Grid (2x2)
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -241,12 +315,64 @@ fun ProviderDashboardScreen(
             )
         }
 
-        items(proposals.size) { index ->
-            val proposal = proposals[index]
-            ProposalItemCard(
-                proposal = proposal,
-                onOpenDealRoom = { onNavigate(NavRoute.PROVIDER_DEAL_ROOM) }
-            )
+        if (proposals.isEmpty()) {
+            item {
+                VeriDealCard {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .background(StatusInfoBg),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.AddBusiness,
+                                contentDescription = null,
+                                tint = PrimaryBlue,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = "No Projects Created Yet",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = TextPrimary
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Launch the Intelligent Proposal Builder to assemble verified service blocks, calculate milestones, and publish proposals directly to enterprise buyers.",
+                            fontSize = 12.sp,
+                            color = TextSecondary,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
+                        VeriDealPrimaryButton(
+                            onClick = { onNavigate(NavRoute.PROVIDER_PROPOSAL_BUILDER) },
+                            modifier = Modifier.height(38.dp)
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Launch Proposal Builder", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        } else {
+            items(proposals.size) { index ->
+                val proposal = proposals[index]
+                ProposalItemCard(
+                    proposal = proposal,
+                    onOpenDealRoom = { onNavigate(NavRoute.PROVIDER_DEAL_ROOM) }
+                )
+            }
         }
 
         // 5. Capability Passport Snapshot
@@ -348,11 +474,17 @@ private fun ProposalItemCard(
                 )
             }
 
+            val buttonText = when {
+                proposal.dealRoomPermitted -> "💬 Deal Room"
+                proposal.buyerInterested -> "🔔 Accept Inquiry"
+                else -> "Open Deal Room"
+            }
+
             VeriDealOutlinedButton(
                 onClick = onOpenDealRoom,
                 modifier = Modifier.height(36.dp)
             ) {
-                Text("Open Deal Room", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(buttonText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(modifier = Modifier.width(4.dp))
                 Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(14.dp))
             }

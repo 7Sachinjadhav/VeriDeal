@@ -25,7 +25,7 @@ sealed class AuthUiState {
     data class Error(val message: String) : AuthUiState()
 }
 
-class AuthViewModel(private val repository: AppRepository) : ViewModel() {
+class AuthViewModel(val repository: AppRepository) : ViewModel() {
 
     private val _uiState = MutableStateFlow<AuthUiState>(AuthUiState.Unauthenticated)
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()

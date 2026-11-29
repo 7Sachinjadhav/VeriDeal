@@ -20,7 +20,9 @@ class DealRoomViewModel(private val repository: AppRepository) : ViewModel() {
 
     // Current proposal being negotiated
     val currentProposal: Proposal?
-        get() = proposals.value.firstOrNull { it.id == "prop_101" } ?: proposals.value.firstOrNull()
+        get() = proposals.value.firstOrNull { it.dealRoomPermitted }
+            ?: proposals.value.firstOrNull { it.buyerInterested }
+            ?: proposals.value.firstOrNull()
 
     fun sendMessage(senderName: String, senderRole: String, senderOrgId: String, isRevision: Boolean = false) {
         val text = messageInput.value.trim()

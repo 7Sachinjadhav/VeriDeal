@@ -236,14 +236,16 @@ fun BuyerDashboardScreen(
         // 4. In-Review Proposal with Revision Details
         item {
             VeriDealSectionHeader(
-                title = "Proposals Under Review",
-                subtitle = "Review capability breakdown, pricing, and revision history",
-                actionText = "View Inbox",
-                onActionClick = { onNavigate(NavRoute.BUYER_PROPOSALS) }
+                title = "Proposals & Offers from Verified Agencies",
+                subtitle = "Review capability breakdown, match scores & request deal room",
+                actionText = "Compare All",
+                onActionClick = { onNavigate(NavRoute.BUYER_DISCOVER) }
             )
         }
 
-        item {
+        val displayProposals = if (proposals.isNotEmpty()) proposals else listOf(SampleData.ActiveProposals.first())
+        items(displayProposals.size) { idx ->
+            val prop = displayProposals[idx]
             VeriDealCard {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -252,54 +254,72 @@ fun BuyerDashboardScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = proposal.title,
+                            text = prop.title,
                             color = TextPrimary,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = "From: ${proposal.providerName} • Version v${proposal.currentVersion}.0",
-                            color = TextSecondary,
-                            fontSize = 12.sp
-                        )
-                    }
-                    ProposalStatusBadge(status = proposal.status)
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Breakdown list of items
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(SurfaceVariantLight)
-                        .padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    proposal.items.forEach { item ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = "• ${item.title}",
-                                color = TextPrimary,
-                                fontSize = 12.sp,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Text(
-                                text = currencyFormat.format(item.totalPrice),
-                                color = TextSecondary,
+                                text = "From: ${prop.providerName}",
+                                color = PrimaryBlue,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(StatusSuccessBg)
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = "${prop.matchScore}% Match",
+                                    color = StatusSuccess,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     }
+                    ProposalStatusBadge(status = prop.status)
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Breakdown list of items
+                if (prop.items.isNotEmpty()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(SurfaceVariantLight)
+                            .padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        prop.items.forEach { item ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = "• ${item.title}",
+                                    color = TextPrimary,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    text = currencyFormat.format(item.totalPrice),
+                                    color = TextSecondary,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -308,30 +328,59 @@ fun BuyerDashboardScreen(
                 ) {
                     Column {
                         Text(
-                            text = "Active Total (v${proposal.currentVersion})",
+                            text = "Total Investment (v${prop.currentVersion})",
                             color = TextSecondary,
                             fontSize = 11.sp
                         )
                         Text(
-                            text = currencyFormat.format(proposal.totalAmount),
+                            text = currencyFormat.format(prop.totalAmount),
                             color = PrimaryNavy,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        VeriDealOutlinedButton(
-                            onClick = { onNavigate(NavRoute.BUYER_DEAL_ROOM) },
+                    if (!prop.buyerInterested && !prop.dealRoomPermitted) {
+                        Button(
+                            onClick = {
+                                repository.expressBuyerInterest(prop.id, "FreshMart Global")
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = SecondaryTeal),
+                            shape = RoundedCornerShape(8.dp),
                             modifier = Modifier.height(36.dp)
                         ) {
-                            Text("Deal Room", fontSize = 11.sp)
+                            Icon(Icons.Default.TouchApp, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Select Project & Request Deal Room", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
-                        VeriDealSecondaryButton(
-                            onClick = { onNavigate(NavRoute.BUYER_VERIFICATION) },
-                            modifier = Modifier.height(36.dp)
+                    } else if (prop.buyerInterested && !prop.dealRoomPermitted) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color(0xFFFEF3C7))
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
                         ) {
-                            Text("Approve (OTP)", fontSize = 11.sp)
+                            Text(
+                                text = "⏳ Inquiry Sent • Awaiting Provider Approval",
+                                color = Color(0xFF92400E),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            VeriDealOutlinedButton(
+                                onClick = { onNavigate(NavRoute.BUYER_DEAL_ROOM) },
+                                modifier = Modifier.height(36.dp)
+                            ) {
+                                Text("💬 Deal Room", fontSize = 11.sp)
+                            }
+                            VeriDealSecondaryButton(
+                                onClick = { onNavigate(NavRoute.BUYER_VERIFICATION) },
+                                modifier = Modifier.height(36.dp)
+                            ) {
+                                Text("Approve (OTP)", fontSize = 11.sp)
+                            }
                         }
                     }
                 }

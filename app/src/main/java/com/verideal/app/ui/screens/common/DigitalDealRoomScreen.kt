@@ -43,9 +43,9 @@ fun DigitalDealRoomScreen(
     val showRevisionDialog by viewModel.showRevisionDialog.collectAsState()
     val showVersionDiff by viewModel.showVersionDiffModal.collectAsState()
 
-    val senderName = if (currentWorkspace == WorkspaceType.PROVIDER) "David Vance" else "Sarah Chen"
-    val senderRole = if (currentWorkspace == WorkspaceType.PROVIDER) "Lead Architect (Agency)" else "Procurement Director (Buyer)"
-    val senderOrgId = if (currentWorkspace == WorkspaceType.PROVIDER) "org_pixelcraft_01" else "org_freshmart_01"
+    val senderName = if (currentWorkspace == WorkspaceType.PROVIDER) "${viewModel.currentOrg.value.name} Lead" else "Sarah Chen"
+    val senderRole = if (currentWorkspace == WorkspaceType.PROVIDER) "Authorized Provider Lead" else "Procurement Director (Buyer)"
+    val senderOrgId = if (currentWorkspace == WorkspaceType.PROVIDER) viewModel.currentOrg.value.id else "org_freshmart_01"
 
     Scaffold(
         topBar = {

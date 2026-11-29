@@ -14,18 +14,27 @@ class WorkspaceStateManager {
     var currentOrg by mutableStateOf<Organization>(SampleData.PixelCraftOrg)
         private set
 
-    fun toggleWorkspace() {
+    fun setOrganization(org: Organization) {
+        currentOrg = org
+        currentWorkspace = org.type
+    }
+
+    fun toggleWorkspace(activeProviderOrg: Organization? = null) {
         if (currentWorkspace == WorkspaceType.PROVIDER) {
             currentWorkspace = WorkspaceType.BUYER
             currentOrg = SampleData.FreshMartOrg
         } else {
             currentWorkspace = WorkspaceType.PROVIDER
-            currentOrg = SampleData.PixelCraftOrg
+            currentOrg = activeProviderOrg ?: SampleData.PixelCraftOrg
         }
     }
 
-    fun switchTo(type: WorkspaceType) {
+    fun switchTo(type: WorkspaceType, org: Organization? = null) {
         currentWorkspace = type
-        currentOrg = if (type == WorkspaceType.PROVIDER) SampleData.PixelCraftOrg else SampleData.FreshMartOrg
+        if (org != null) {
+            currentOrg = org
+        } else {
+            currentOrg = if (type == WorkspaceType.PROVIDER) SampleData.PixelCraftOrg else SampleData.FreshMartOrg
+        }
     }
 }

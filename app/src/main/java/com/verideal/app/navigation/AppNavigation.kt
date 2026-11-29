@@ -88,11 +88,7 @@ fun AppNavigation(
         }
         is AuthUiState.Authenticated -> {
             LaunchedEffect(state.organization.id) {
-                if (state.organization.type == WorkspaceType.PROVIDER) {
-                    workspaceState.switchTo(WorkspaceType.PROVIDER)
-                } else {
-                    workspaceState.switchTo(WorkspaceType.BUYER)
-                }
+                workspaceState.switchTo(state.organization.type, state.organization)
             }
         }
     }
@@ -121,9 +117,13 @@ fun AppNavigation(
                 currentRoute != NavRoute.BUYER_VERIFICATION) {
                 VeriDealTopAppBar(
                     currentWorkspace = workspaceState.currentWorkspace,
-                    orgName = workspaceState.currentOrg.name,
+                    orgName = if (workspaceState.currentWorkspace == WorkspaceType.PROVIDER) {
+                        authViewModel.repository.organization.value.name
+                    } else {
+                        "FreshMart Global"
+                    },
                     onToggleWorkspace = {
-                        workspaceState.toggleWorkspace()
+                        workspaceState.toggleWorkspace(authViewModel.repository.organization.value)
                         val targetRoute = if (workspaceState.currentWorkspace == WorkspaceType.PROVIDER) {
                             NavRoute.PROVIDER_DASHBOARD
                         } else {

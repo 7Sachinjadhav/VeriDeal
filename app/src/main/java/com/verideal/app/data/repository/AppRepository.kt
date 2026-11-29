@@ -1337,6 +1337,16 @@ class AppRepository private constructor(private val context: Context) {
         _organization.value = newOrg
         persistence.saveOrganization(newOrg)
 
+        // Reset proposals, case studies, and skills for newly created organizations so they start clean
+        if (newOrg.id != SampleData.PixelCraftOrg.id) {
+            _proposals.value = emptyList()
+            persistence.saveProposals(emptyList())
+            _caseStudies.value = emptyList()
+            persistence.saveCaseStudies(emptyList())
+            _skills.value = emptyList()
+            persistence.saveSkills(emptyList())
+        }
+
         val currentProfile = _currentUserProfile.value ?: UserProfile(uid = uid, fullName = "Authorized User", email = contactEmail)
         val updatedProfile = currentProfile.copy(
             activeOrganizationId = orgId,
@@ -1357,6 +1367,11 @@ class AppRepository private constructor(private val context: Context) {
         } else if (orgId == SampleData.FreshMartOrg.id) {
             _organization.value = SampleData.FreshMartOrg
             return
+        }
+
+        val localOrg = persistence.loadOrganization()
+        if (localOrg.id == orgId) {
+            _organization.value = localOrg
         }
 
         ioScope.launch {
@@ -1404,6 +1419,12 @@ class AppRepository private constructor(private val context: Context) {
             persistence.saveUserProfile(profile)
             _organization.value = SampleData.PixelCraftOrg
             persistence.saveOrganization(SampleData.PixelCraftOrg)
+            _proposals.value = SampleData.ActiveProposals
+            persistence.saveProposals(SampleData.ActiveProposals)
+            _caseStudies.value = SampleData.InitialCaseStudies
+            persistence.saveCaseStudies(SampleData.InitialCaseStudies)
+            _skills.value = SampleData.InitialSkills
+            persistence.saveSkills(SampleData.InitialSkills)
         } else {
             val profile = UserProfile(
                 uid = "usr_sarah_chen",
@@ -1419,6 +1440,64 @@ class AppRepository private constructor(private val context: Context) {
             _organization.value = SampleData.FreshMartOrg
             persistence.saveOrganization(SampleData.FreshMartOrg)
         }
+    }
+
+    fun expressBuyerInterest(proposalId: String, buyerOrgName: String = "FreshMart Global") {
+        val currentList = _proposals.value
+        val updated = currentList.map { prop ->
+            if (prop.id == proposalId) {
+                prop.copy(
+                    buyerInterested = true,
+                    buyerInterestOrgName = buyerOrgName,
+                    status = ProposalStatus.IN_REVIEW,
+                    lastUpdated = "Just now"
+                )
+            } else {
+                prop
+            }
+        }
+        _proposals.value = updated
+        persistence.saveProposals(updated)
+
+        val targetProp = currentList.firstOrNull { it.id == proposalId }
+        val propTitle = targetProp?.title ?: "Enterprise Proposal"
+        sendDealMessage(
+            dealRoomId = "deal_freshmart_01",
+            senderName = "Sarah Chen (Procurement Director)",
+            senderRole = "Procurement Director (Buyer)",
+            senderOrgId = "org_freshmart_01",
+            content = "Hello! FreshMart Global is interested in moving forward with '$propTitle' (Capability Match: ${targetProp?.matchScore ?: 96}%). We have selected your proposal and requested to open this Deal Room.",
+            isRevisionRequest = false
+        )
+    }
+
+    fun permitDealRoom(proposalId: String) {
+        val currentList = _proposals.value
+        val updated = currentList.map { prop ->
+            if (prop.id == proposalId) {
+                prop.copy(
+                    dealRoomPermitted = true,
+                    status = ProposalStatus.IN_REVIEW,
+                    lastUpdated = "Just now"
+                )
+            } else {
+                prop
+            }
+        }
+        _proposals.value = updated
+        persistence.saveProposals(updated)
+
+        val targetProp = currentList.firstOrNull { it.id == proposalId }
+        val propTitle = targetProp?.title ?: "Enterprise Proposal"
+        val providerName = _organization.value.name
+        sendDealMessage(
+            dealRoomId = "deal_freshmart_01",
+            senderName = "$providerName Team",
+            senderRole = "Lead Architect (Agency)",
+            senderOrgId = _organization.value.id,
+            content = "Thank you! We have accepted your inquiry for '$propTitle' and authorized this Deal Room. All scope blocks and milestones are ready for your review and OTP authorization.",
+            isRevisionRequest = false
+        )
     }
 
     fun logout() {
