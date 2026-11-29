@@ -38,6 +38,7 @@ fun ProviderDashboardScreen(
     val skills by repository.skills.collectAsState()
     val proposals by repository.proposals.collectAsState()
     val caseStudies by repository.caseStudies.collectAsState()
+    val buyerProjects by repository.buyerProjects.collectAsState()
 
     val currencyFormat = NumberFormat.getCurrencyInstance(Locale.US)
     val totalProposalValue = proposals.sumOf { it.totalAmount }
@@ -301,6 +302,137 @@ fun ProviderDashboardScreen(
                         label = "Vault",
                         onClick = { onNavigate(NavRoute.PROVIDER_SETTINGS) }
                     )
+                }
+            }
+        }
+
+        // 3.5. Available Buyer Projects (Open RFPs)
+        item {
+            VeriDealSectionHeader(
+                title = "🏢 Available Buyer Projects (Open RFPs)",
+                subtitle = "Browse project requirements posted by enterprise buyers & express interest",
+                actionText = "Live RFPs (${buyerProjects.size})",
+                onActionClick = {}
+            )
+        }
+
+        items(buyerProjects.size) { idx ->
+            val project = buyerProjects[idx]
+            VeriDealCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = project.title,
+                            color = TextPrimary,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "Posted by: ${project.buyerOrgName} • ${project.category}",
+                            color = PrimaryBlue,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(StatusInfoBg)
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = "$${NumberFormat.getNumberInstance(Locale.US).format(project.budget)}",
+                            color = PrimaryNavy,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = project.description,
+                    color = TextSecondary,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+                // Required Skills Chips
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    project.requiredSkills.take(3).forEach { skill ->
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(SurfaceVariantLight)
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Text(skill, color = TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+                HorizontalDivider(color = CardBorderLight, thickness = 1.dp)
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Duration: ${project.timelineWeeks} Weeks",
+                        color = TextSecondary,
+                        fontSize = 11.sp
+                    )
+
+                    if (!project.isInterested) {
+                        Button(
+                            onClick = {
+                                repository.expressInterestInBuyerProject(project.id)
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = SecondaryTeal),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.height(36.dp)
+                        ) {
+                            Icon(Icons.Default.Bolt, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("⚡ I'm Interested (Apply)", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                    } else if (project.isInterested && !project.isAccepted) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color(0xFFFEF3C7))
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFFD97706), modifier = Modifier.size(14.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Applied • Awaiting Buyer Acceptance", color = Color(0xFF92400E), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    } else {
+                        Button(
+                            onClick = { onNavigate(NavRoute.PROVIDER_DEAL_ROOM) },
+                            colors = ButtonDefaults.buttonColors(containerColor = PrimaryNavy),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.height(36.dp)
+                        ) {
+                            Icon(Icons.Default.Forum, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("💬 Enter Deal Room", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
             }
         }

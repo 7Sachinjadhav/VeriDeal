@@ -190,4 +190,18 @@ class LocalPersistenceManager(private val context: Context) {
             e.printStackTrace()
         }
     }
+
+    fun clearAllData() {
+        try {
+            if (orgFile.exists()) orgFile.delete()
+            if (skillsFile.exists()) skillsFile.delete()
+            if (certsFile.exists()) certsFile.delete()
+            if (caseStudiesFile.exists()) caseStudiesFile.delete()
+            if (serviceBlocksFile.exists()) serviceBlocksFile.delete()
+            if (proposalsFile.exists()) proposalsFile.delete()
+            if (userProfileFile.exists()) userProfileFile.delete()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
 }

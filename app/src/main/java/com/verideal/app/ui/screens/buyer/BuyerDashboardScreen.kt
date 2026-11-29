@@ -36,6 +36,8 @@ fun BuyerDashboardScreen(
 
     val proposals by repository.proposals.collectAsState()
     val contracts by repository.contracts.collectAsState()
+    val buyerProjects by repository.buyerProjects.collectAsState()
+    val appliedProjects = buyerProjects.filter { it.isInterested && !it.isAccepted }
 
     val proposal = proposals.firstOrNull { it.id == "prop_101" } ?: proposals.firstOrNull() ?: SampleData.ActiveProposals.first()
     val contract = contracts.firstOrNull() ?: SampleData.SampleContracts.first()
@@ -111,6 +113,105 @@ fun BuyerDashboardScreen(
                             tint = Color.White,
                             modifier = Modifier.size(22.dp)
                         )
+                    }
+                }
+            }
+        }
+
+        // 1.5. New Agency Application Alert (When Provider Clicks Interested)
+        if (appliedProjects.isNotEmpty()) {
+            items(appliedProjects.size) { idx ->
+                val app = appliedProjects[idx]
+                VeriDealCard(
+                    backgroundColor = Color(0xFFF0FDF4),
+                    borderColor = Color(0xFF22C55E)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFF16A34A)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.VerifiedUser, contentDescription = null, tint = Color.White)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = "🔔 New Agency Application Received!",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                color = Color(0xFF14532D)
+                            )
+                            Text(
+                                text = "${app.interestedAgencyName} applied for '${app.title}'",
+                                fontSize = 11.sp,
+                                color = Color(0xFF166534),
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color(0xFFDCFCE7))
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = "Score: ${app.interestedAgencyTrustScore}/100",
+                                color = Color(0xFF15803D),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color.White)
+                            .padding(10.dp)
+                    ) {
+                        Text(
+                            text = "Applicant: ${app.interestedAgencyName} (Verified Agency)",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            color = PrimaryNavy
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = "Verified Expertise: ${app.interestedAgencySkills.ifBlank { "Flutter & Native Mobile, Cloud Backend, Payment Gateways" }}",
+                            fontSize = 11.sp,
+                            color = TextSecondary
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "This agency is interested in delivering your project. If you like their experience and expertise, click accept to enter the Deal Room and communicate with them.",
+                            fontSize = 11.sp,
+                            color = TextPrimary
+                        )
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+                    Button(
+                        onClick = {
+                            repository.acceptBuyerProjectApplication(app.id)
+                            onNavigate(NavRoute.BUYER_DEAL_ROOM)
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryNavy),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(42.dp)
+                    ) {
+                        Icon(Icons.Default.Handshake, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("✅ Accept & Communicate in Deal Room", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }

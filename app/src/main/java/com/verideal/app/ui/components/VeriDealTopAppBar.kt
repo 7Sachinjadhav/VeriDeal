@@ -9,10 +9,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Business
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,8 +30,10 @@ fun VeriDealTopAppBar(
     orgName: String,
     onToggleWorkspace: () -> Unit,
     onNotificationsClick: () -> Unit = {},
-    onLogout: (() -> Unit)? = null
+    onLogout: (() -> Unit)? = null,
+    onDeleteAccount: (() -> Unit)? = null
 ) {
+    var showDeleteConfirmDialog by remember { mutableStateOf(false) }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = PrimaryNavy,
@@ -112,6 +115,24 @@ fun VeriDealTopAppBar(
                         )
                     }
 
+                    if (onDeleteAccount != null) {
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF331515))
+                                .clickable { showDeleteConfirmDialog = true },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.DeleteOutline,
+                                contentDescription = "Delete Account & Reset Demo",
+                                tint = Color(0xFFF87171),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+
                     if (onLogout != null) {
                         Box(
                             modifier = Modifier
@@ -124,12 +145,48 @@ fun VeriDealTopAppBar(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.Logout,
                                 contentDescription = "Log Out",
-                                tint = Color(0xFFEF4444),
+                                tint = Color(0xFF94A3B8),
                                 modifier = Modifier.size(15.dp)
                             )
                         }
                     }
                 }
+            }
+
+            if (showDeleteConfirmDialog && onDeleteAccount != null) {
+                AlertDialog(
+                    onDismissRequest = { showDeleteConfirmDialog = false },
+                    title = {
+                        Text(
+                            text = "Delete Account & Reset Demo",
+                            fontWeight = FontWeight.Bold,
+                            color = PrimaryNavy
+                        )
+                    },
+                    text = {
+                        Text(
+                            text = "Are you sure you want to delete this organization account and wipe all demo projects? You will be logged out and can re-register with the exact same email from scratch.",
+                            color = TextPrimary,
+                            fontSize = 13.sp
+                        )
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                showDeleteConfirmDialog = false
+                                onDeleteAccount()
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626))
+                        ) {
+                            Text("Delete Account", color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+                    },
+                    dismissButton = {
+                        OutlinedButton(onClick = { showDeleteConfirmDialog = false }) {
+                            Text("Cancel")
+                        }
+                    }
+                )
             }
 
             Spacer(modifier = Modifier.height(10.dp))

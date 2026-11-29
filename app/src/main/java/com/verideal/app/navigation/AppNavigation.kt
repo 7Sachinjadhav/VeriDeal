@@ -135,6 +135,9 @@ fun AppNavigation(
                     },
                     onLogout = {
                         authViewModel.logout()
+                    },
+                    onDeleteAccount = {
+                        authViewModel.deleteAccount()
                     }
                 )
             }

@@ -60,6 +60,48 @@ class AppRepository private constructor(private val context: Context) {
     private val _proposals = MutableStateFlow(persistence.loadProposals())
     val proposals: StateFlow<List<Proposal>> = _proposals.asStateFlow()
 
+    private fun initialBuyerProjects(): List<BuyerProject> = listOf(
+        BuyerProject(
+            id = "bp_1",
+            title = "Omnichannel Mobile Grocery Shopping Suite",
+            buyerOrgId = "org_freshmart_01",
+            buyerOrgName = "FreshMart Global",
+            category = "Mobile & Cloud Engineering",
+            budget = 4500.0,
+            timelineWeeks = 6,
+            description = "Seeking a verified agency to build an enterprise Flutter mobile application with FCM push notifications, payment gateway reconciliation, and hardened cloud backend.",
+            requiredSkills = listOf("Flutter & Mobile", "Cloud Architecture", "Payment Gateway", "FCM Alerts"),
+            postedTime = "Today"
+        ),
+        BuyerProject(
+            id = "bp_2",
+            title = "Cloud Infrastructure & PCI-DSS Audit",
+            buyerOrgId = "org_apex_02",
+            buyerOrgName = "Apex Financial Corp",
+            category = "Cloud & Cybersecurity",
+            budget = 7800.0,
+            timelineWeeks = 8,
+            description = "Enterprise cloud migration with automated CI/CD pipeline, Docker containerization, and PCI-DSS compliance verification.",
+            requiredSkills = listOf("Cloud Security", "DevOps", "Kubernetes", "Compliance Audit"),
+            postedTime = "Yesterday"
+        ),
+        BuyerProject(
+            id = "bp_3",
+            title = "AI Customer Experience & Routing Agent",
+            buyerOrgId = "org_nexus_03",
+            buyerOrgName = "Nexus Logistics",
+            category = "AI & Automation",
+            budget = 3800.0,
+            timelineWeeks = 4,
+            description = "Deploy a conversational AI customer service routing assistant integrated with existing CRM and live agent escalation.",
+            requiredSkills = listOf("Python & AI", "REST APIs", "React Admin", "WebSockets"),
+            postedTime = "2 days ago"
+        )
+    )
+
+    private val _buyerProjects = MutableStateFlow<List<BuyerProject>>(initialBuyerProjects())
+    val buyerProjects: StateFlow<List<BuyerProject>> = _buyerProjects.asStateFlow()
+
     private val _messages = MutableStateFlow<List<DealMessage>>(
         listOf(
             DealMessage(
@@ -1498,6 +1540,131 @@ class AppRepository private constructor(private val context: Context) {
             content = "Thank you! We have accepted your inquiry for '$propTitle' and authorized this Deal Room. All scope blocks and milestones are ready for your review and OTP authorization.",
             isRevisionRequest = false
         )
+    }
+
+    fun expressInterestInBuyerProject(projectId: String) {
+        val currentAgency = _organization.value
+        val skillsSummary = if (_skills.value.isNotEmpty()) {
+            _skills.value.take(3).joinToString(", ") { it.name }
+        } else {
+            "Flutter Mobile Frontend, Cloud Architecture, Payment Integration"
+        }
+
+        val updated = _buyerProjects.value.map { proj ->
+            if (proj.id == projectId) {
+                proj.copy(
+                    isInterested = true,
+                    interestedAgencyId = currentAgency.id,
+                    interestedAgencyName = currentAgency.name,
+                    interestedAgencySkills = skillsSummary,
+                    interestedAgencyTrustScore = currentAgency.trustScore
+                )
+            } else {
+                proj
+            }
+        }
+        _buyerProjects.value = updated
+
+        // Stage proposal so that deal room is prepared
+        val project = updated.firstOrNull { it.id == projectId }
+        if (project != null) {
+            val existing = _proposals.value.firstOrNull { it.id == "prop_" + projectId }
+            if (existing == null) {
+                val newProp = Proposal(
+                    id = "prop_" + projectId,
+                    title = project.title,
+                    providerOrgId = currentAgency.id,
+                    providerName = currentAgency.name,
+                    buyerOrgId = project.buyerOrgId,
+                    buyerName = project.buyerOrgName,
+                    projectCategory = project.category,
+                    startEstimate = "Immediate (Upon Contract Signing)",
+                    expectedCompletion = "${project.timelineWeeks} Weeks",
+                    currentVersion = 1,
+                    status = ProposalStatus.IN_REVIEW,
+                    currency = "USD",
+                    subtotal = project.budget,
+                    discountPercent = 0.0,
+                    taxPercent = 5.0,
+                    totalAmount = project.budget * 1.05,
+                    items = listOf(
+                        ProposalItem("sb1", "${project.title} Core Architecture", "Core", 1, project.budget * 0.6, project.budget * 0.6),
+                        ProposalItem("sb2", "API Integration & Cloud Database", "Cloud", 1, project.budget * 0.25, project.budget * 0.25),
+                        ProposalItem("sb3", "QA Testing & Security Hardening", "QA", 1, project.budget * 0.15, project.budget * 0.15)
+                    ),
+                    scope = ProposalScope(
+                        overview = project.description,
+                        scopeOfWork = "Turnkey enterprise delivery satisfying all stated acceptance criteria.",
+                        deliverables = project.requiredSkills,
+                        timelineWeeks = project.timelineWeeks
+                    ),
+                    terms = ProposalTerms(),
+                    scopeSummary = project.description,
+                    buyerInterested = true,
+                    buyerInterestOrgName = project.buyerOrgName,
+                    dealRoomPermitted = false,
+                    matchScore = currentAgency.trustScore
+                )
+                val newProposals = listOf(newProp) + _proposals.value
+                _proposals.value = newProposals
+                persistence.saveProposals(newProposals)
+            }
+        }
+    }
+
+    fun acceptBuyerProjectApplication(projectId: String) {
+        val updated = _buyerProjects.value.map { proj ->
+            if (proj.id == projectId) {
+                proj.copy(isAccepted = true)
+            } else {
+                proj
+            }
+        }
+        _buyerProjects.value = updated
+
+        val project = updated.firstOrNull { it.id == projectId } ?: return
+        val agencyName = project.interestedAgencyName.ifBlank { _organization.value.name }
+
+        val updatedProps = _proposals.value.map { prop ->
+            if (prop.id == "prop_" + projectId || prop.title == project.title) {
+                prop.copy(
+                    dealRoomPermitted = true,
+                    status = ProposalStatus.IN_REVIEW,
+                    lastUpdated = "Just now"
+                )
+            } else {
+                prop
+            }
+        }
+        _proposals.value = updatedProps
+        persistence.saveProposals(updatedProps)
+
+        sendDealMessage(
+            dealRoomId = "deal_freshmart_01",
+            senderName = "Sarah Chen (Procurement Director)",
+            senderRole = "Procurement Director (Buyer)",
+            senderOrgId = project.buyerOrgId,
+            content = "Hello $agencyName! We reviewed your verified experience and expertise. We are pleased to accept your application for '${project.title}'. Welcome to the Deal Room!",
+            isRevisionRequest = false
+        )
+    }
+
+    fun deleteAccount(onComplete: () -> Unit = {}) {
+        try {
+            val user = auth?.currentUser
+            user?.delete()
+            auth?.signOut()
+        } catch (e: Exception) {
+            Log.w("AppRepository", "Error deleting Firebase user: ${e.message}")
+        }
+        persistence.clearAllData()
+        _organization.value = SampleData.PixelCraftOrg
+        _currentUserProfile.value = null
+        _proposals.value = emptyList()
+        _skills.value = emptyList()
+        _caseStudies.value = emptyList()
+        _buyerProjects.value = initialBuyerProjects()
+        onComplete()
     }
 
     fun logout() {

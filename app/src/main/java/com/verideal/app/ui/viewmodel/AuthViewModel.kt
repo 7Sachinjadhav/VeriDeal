@@ -216,6 +216,24 @@ class AuthViewModel(val repository: AppRepository) : ViewModel() {
         _uiState.value = AuthUiState.Unauthenticated
     }
 
+    fun deleteAccount() {
+        repository.deleteAccount {
+            loginEmail = ""
+            loginPassword = ""
+            registerFullName = ""
+            registerEmail = ""
+            registerPassword = ""
+            registerConfirmPassword = ""
+            orgName = ""
+            industry = ""
+            description = ""
+            website = ""
+            contactEmail = ""
+            location = ""
+            _uiState.value = AuthUiState.Unauthenticated
+        }
+    }
+
     fun clearError() {
         if (_uiState.value is AuthUiState.Error) {
             val profile = repository.currentUserProfile.value
